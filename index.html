@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b0b17">
+<title>XFT Att göra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a four-person team's daily to-do tool
+   IDEA the morning document, made live: prio sections top to bottom, one owner, one date, nothing forgotten
+   PICTURE Idag as stacked Prio 1/2/3 sections; Teamet as one frosted column per colleague; Planering as a dated agenda
+   COLOUR burgundy silk ground, frosted glass, white ink, prio colour as a left bar (rose, amber, slate)
+   TYPE Plus Jakarta Sans
+   LAYOUT nav | content | thread on laptop; phone: nav chips, content, thread as sheet */
+:root{color-scheme:dark;--wine:#8c1d33;--ink:#fff6f8;--mute:rgba(255,236,240,.62);--dim:rgba(255,236,240,.38);--line:rgba(255,255,255,.09);--rose:#ffc4cf;--p1:#ff6f86;--p2:#f0b35a;--p3:#a9b3bf;--green:#4fd18b;--red:#ff9fb0;--glass:rgba(255,255,255,.055)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:14.5px/1.5 "Plus Jakarta Sans",-apple-system,system-ui,sans-serif;background:#3b0b17;overflow:hidden}
+.silk{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(165deg,#6b1a2c 0%,#4a0f1d 45%,#2c0710 100%)}
+.silk i{position:absolute;border-radius:50%;display:block}
+.silk .a{width:95vmax;height:95vmax;left:-38vmax;top:-48vmax;background:radial-gradient(circle at 62% 70%,#8e2c40 0%,#701d30 35%,#4d1020 62%,#3a0a16 75%);box-shadow:inset -30px -40px 90px rgba(255,170,185,.18),0 40px 120px rgba(0,0,0,.45)}
+.silk .b{width:80vmax;height:80vmax;right:-34vmax;top:18vh;background:radial-gradient(circle at 30% 25%,#9a3347 0%,#7a2236 30%,#541124 60%,#3a0a16 74%);box-shadow:inset 34px 26px 80px rgba(255,180,195,.2),0 30px 100px rgba(0,0,0,.5)}
+.silk .c{width:70vmax;height:70vmax;left:8vw;bottom:-52vmax;background:radial-gradient(circle at 50% 20%,#8a2a3e 0%,#661829 40%,#430d1b 70%);box-shadow:inset 0 40px 90px rgba(255,175,190,.16),0 -20px 80px rgba(0,0,0,.4)}
+.silk .d{width:26vmax;height:14vmax;left:44vw;top:44vh;transform:rotate(-28deg);background:radial-gradient(ellipse at 50% 40%,#3a0a16 0%,#55142a 60%,#7c2438 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 0 0 1px rgba(255,170,185,.12)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,select,textarea{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:var(--ink);border-radius:10px;padding:8px 11px;font-size:16px;width:100%}
+input::placeholder,textarea::placeholder{color:var(--dim)}
+select option{color:#111}
+textarea{resize:vertical}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 380px;gap:12px;height:100%;padding:12px max(12px,env(safe-area-inset-right,0px)) 12px max(12px,env(safe-area-inset-left,0px))}
+.app.wide{grid-template-columns:230px minmax(0,1fr)}
+/* nav */
+.side{display:flex;flex-direction:column;gap:3px;overflow-y:auto;padding:8px 4px}
+.ws{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}
+.ws i{width:36px;height:36px;border-radius:11px;background:#fff;color:var(--wine);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;flex:none}
+.ws b{font-size:16px;line-height:1.1}
+.ws small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.nv{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:11px;color:rgba(255,240,243,.82);font-weight:600;text-align:left;width:100%}
+.nv:hover{background:rgba(255,255,255,.07)}
+.nv.on{background:rgba(255,255,255,.15);color:#fff}
+.nv .n{margin-left:auto;font-size:12px;color:var(--mute);font-weight:600}
+.nv .bd{margin-left:auto;background:#fff;color:var(--wine);font-size:11.5px;font-weight:800;border-radius:9px;padding:0 7px;line-height:19px}
+.sep{height:1px;background:var(--line);margin:10px 8px}
+.newb{display:flex;align-items:center;gap:10px;margin:0 2px 14px;background:#fff;color:var(--wine);border-radius:12px;padding:10px 12px;font-weight:700}
+.me{margin-top:auto;padding:14px 6px 2px}
+.me label{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em;display:block;margin-bottom:5px}
+.me select{font-size:14px;padding:7px 9px}
+.me .lock{display:flex;align-items:center;gap:9px;font-weight:700}
+/* layout */
+.panel{background:var(--glass);backdrop-filter:blur(26px) saturate(1.2);-webkit-backdrop-filter:blur(26px) saturate(1.2);border-radius:22px;overflow-y:auto;min-height:0}
+.content{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.content>*{flex:none}.content>.team{flex:1}
+.vh{padding:14px 6px 4px}
+.vh h1{margin:0;font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.025em;line-height:1.05}
+.vh p{margin:5px 0 0;color:var(--mute)}
+.bar{background:rgba(255,90,116,.2);color:#ffd5dc;border-radius:12px;padding:10px 14px;font-weight:600}
+.mg{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.14);display:inline-grid;place-items:center;font-size:12px;font-weight:800;color:#fff;flex:none}
+.mg.lg{width:44px;height:44px;border-radius:14px;font-size:15px;background:rgba(255,255,255,.18)}
+.mg.none{background:rgba(255,255,255,.06);color:var(--mute)}
+/* calm sections */
+.sec{padding:20px clamp(16px,2.4vw,28px) 14px}
+.sh{display:flex;align-items:baseline;gap:10px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--mute);margin:22px 0 2px}
+.sh:first-child{margin-top:0}
+.sh .hint{font-weight:500;letter-spacing:0;color:var(--dim);font-size:12.5px}
+.sh .ct{margin-left:auto;letter-spacing:0;color:var(--mute)}
+
+.sh.big{font-size:13px;color:#fff}
+/* prio section */
+.ps{padding:18px clamp(16px,2.4vw,28px) 10px;border-left:4px solid var(--pc);border-radius:22px}
+.ps.p1{--pc:var(--p1)}.ps.p2{--pc:var(--p2)}.ps.p3{--pc:var(--p3)}.ps.fu{--pc:#fff}.ps.done{--pc:var(--green)}
+.psh{display:flex;align-items:baseline;gap:12px;margin-bottom:4px}
+.psh h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;color:var(--pc)}
+.ps.fu .psh h2{color:#fff}
+.psh span{color:var(--mute);font-size:13px}
+.psh .ct{margin-left:auto;font-weight:700;color:var(--ink);font-size:13px}
+.empty{color:var(--mute);padding:12px 0}
+/* task block: KUND · VAD · HUR | NÄR · VEM */
+.tb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 18px;cursor:pointer;align-items:start}
+.tb .kd{font-size:13px;font-weight:700;color:var(--rose);letter-spacing:.01em}
+.tb .vd{font-size:16.5px;font-weight:700;color:#fff;line-height:1.3;grid-column:1}
+.tb .nv2{grid-column:2;grid-row:1/3;text-align:right;white-space:nowrap}
+.tb .nv2 .n1{font-size:14px;font-weight:700;color:#fff;display:block}
+.tb .nv2 .n1.late{color:#ffb3c0}
+.tb .nv2 .n2{font-size:13px;color:var(--mute);display:block}
+.tb:hover .vd{text-decoration:underline}
+.note{font-size:12.5px;margin:4px 0 2px;font-weight:700}
+.note.q{color:var(--red)}.note.wt{color:#ffd79c}
+.hw{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.pcb .tb{grid-template-columns:minmax(0,1fr)}.pcb .tb .nv2{grid-column:1;grid-row:auto;text-align:left;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;white-space:normal}.pcb .tb .nv2 .n1,.pcb .tb .nv2 .n2{display:inline}
+/* full task (Idag) */
+.task{padding:16px 18px 14px;background:rgba(255,255,255,.075);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:18px;margin-bottom:10px;box-shadow:0 8px 24px rgba(30,0,8,.18)}
+.stack{display:flex;flex-direction:column;padding:0 2px}
+.stack .sh{margin:18px 4px 10px;color:#fff;font-size:13px}
+.stack .sh:first-child{margin-top:4px}
+.task.sel{background:rgba(255,255,255,.14)}
+.tk{display:flex;align-items:baseline;gap:9px;cursor:pointer;flex-wrap:wrap}
+.tk b{font-size:16px;color:var(--rose);font-weight:700}
+.tk .tt{color:var(--mute);font-size:13px}
+.tk:hover b{text-decoration:underline}
+.meta{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:2px 0 4px}
+.meta .late{color:var(--mute);font-weight:600}
+.meta .q{color:var(--red);font-weight:700}
+.meta .wt{color:#ffd79c;font-weight:700}
+.rw{display:grid;grid-template-columns:22px minmax(0,1fr);gap:11px;padding:4px 0 4px 1px;align-items:start}
+.cb{width:18px;height:18px;border-radius:6px;border:1.6px solid rgba(255,236,240,.45);display:grid;place-items:center;color:#2a0812;font-size:11px;font-weight:800;margin-top:2px}
+.cb:hover{border-color:#fff}
+.cb.on{background:var(--green);border-color:var(--green)}
+.rw.d span{color:var(--dim);text-decoration:line-through}
+.dn{margin:0 0 4px 33px;font-size:12.5px;color:var(--mute);line-height:1.5}
+.dn b{color:#eedde1;font-weight:700}
+.dn .fw{color:#ffd79c;font-weight:700}.dn .fw.due{color:#fff;background:rgba(255,255,255,.14);padding:0 6px;border-radius:6px}
+.dn .ok{color:var(--green);font-weight:600}
+.lk{color:#9ec1ff;font-size:12.5px;font-weight:600;margin-left:6px}.lk.strong{color:#fff;text-decoration:underline}
+.fin{margin:10px 0 2px 33px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--green);font-weight:700;font-size:13.5px}
+.nf{margin:8px 0 12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.08)}
+.nfl{font-size:13px;font-weight:700;margin-bottom:6px}.nfl span{font-weight:500;color:var(--mute);font-size:12px}
+.nf .nfi{font-size:15px;line-height:1.45;min-height:72px;resize:none;overflow:auto}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fgrid button{min-height:40px;border-radius:12px;background:rgba(255,255,255,.08);font-size:13.5px;font-weight:600}
+.fgrid button.on{background:#fff;color:var(--wine)}
+.nf .nfd{margin-top:8px}
+.dbw{display:flex;gap:8px;align-items:stretch}
+.datebtn{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px;cursor:pointer;overflow:hidden}
+.datebtn.on{background:#fff;color:var(--wine)}
+.datebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.dclr{width:46px;border-radius:12px;background:rgba(255,255,255,.08);color:var(--mute);font-size:15px}
+.fprev{font-size:13.5px;color:#eedde1;line-height:1.45}
+.fcard .fbtn{margin-top:12px}
+.finfo{font-size:12.5px;color:#ffd79c;font-weight:600;margin:6px 0 2px;line-height:1.45}
+.fcard .fbtn{margin-top:10px}
+.newb.on{outline:2px solid #fff;outline-offset:2px}
+.day2 .dh2{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
+.day2 .dh2 h2{margin:0;font-size:18px;font-weight:800}
+.day2 .dh2 span{color:var(--mute);font-size:13px}
+.day2 .dh2 .ct{margin-left:auto;color:var(--ink);font-weight:700}
+.skapa textarea{min-height:52vh;font-size:16.5px;line-height:1.6;background:rgba(255,255,255,.05);border:0;border-radius:16px;padding:18px 20px;resize:vertical}
+.skapa.hasdraft textarea{min-height:110px;height:110px}
+.sk-foot{display:flex;gap:14px;align-items:center;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.sk-foot span{color:var(--mute);font-size:13.5px}
+.sk-foot #mS{margin-right:auto}
+.sk-foot .auto{font-size:12.5px;color:var(--dim)}
+.sk-foot .btn{padding:12px 22px;font-size:15px}
+.rolled{font-size:12.5px;color:#ffd79c;font-weight:600;margin:6px 0 0}
+.bg{font-size:12.5px;color:var(--mute);margin:6px 0 0;white-space:pre-wrap;line-height:1.45}
+.dr .drsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dr .drsum div{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
+.dr .drsum b{font-size:26px;font-weight:800;display:block;line-height:1.1}
+.dr .drsum span{font-size:12.5px;color:var(--mute)}
+.drbig{display:flex;gap:16px;align-items:center;background:rgba(255,255,255,.08);border-radius:18px;padding:16px 20px}
+.drbig>b{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.drbig span{font-size:18px;font-weight:800;display:block}
+.drbig small{color:var(--mute);font-size:13.5px}
+.drh2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.drp{list-style:none}
+.drp li{display:flex!important}
+
+.rmb{font-size:12.5px;font-weight:600;color:var(--mute);padding:2px 8px;border-radius:8px;flex:none}
+.rmb:hover{background:rgba(255,255,255,.1);color:#fff}
+.drx{margin:8px 0 0 0;text-align:right}
+.drhelp{color:var(--mute);font-size:13.5px;margin:14px 0 0}
+.drc{background:rgba(255,255,255,.07);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.drc.off{opacity:.45}
+.drh{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:start}
+.drk input,.drp input{width:18px;height:18px;margin:3px 0 0;accent-color:#4fd18b;flex:none}
+.drt .kd{font-size:13px;font-weight:700;color:var(--rose);display:block}
+.drt .vd{font-size:16px;font-weight:700;display:block;line-height:1.3}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.12);color:#eedde1;margin-left:6px}
+.tag.new{background:rgba(79,209,139,.25);color:#bff3d6}
+.drw{text-align:right;white-space:nowrap}.drw b{display:block;font-size:13.5px}.drw span{font-size:12.5px;color:var(--mute)}
+.drd{font-size:12.5px;color:var(--mute);margin:8px 0 0;white-space:pre-wrap}
+.drp{margin:10px 0 0;padding:0}
+.drp li{padding:5px 0;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:flex-start;font-size:14px}
+.drp li label{display:flex;gap:10px;align-items:flex-start}
+.drp li.off span{text-decoration:line-through;color:var(--dim)}
+.drp li.ex span{color:var(--mute)}
+.drp em{font-style:normal;font-size:11.5px;color:var(--mute);white-space:nowrap;flex:none}
+.drfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.drfoot .btn{padding:12px 18px}
+@media(max-width:600px){.dr .drsum{grid-template-columns:repeat(2,minmax(0,1fr))}.drh{grid-template-columns:26px minmax(0,1fr)}.drw{grid-column:2;text-align:left}.drd,.drp{margin-left:0}}
+.fbtn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.fbtn .btn{min-height:44px}
+.tp{display:flex;align-items:center;gap:8px;margin:6px 0 0 33px;font-size:12.5px;color:var(--mute);cursor:pointer}
+.tp b{color:#9ec1ff}
+.addp{display:none;padding:4px 0 0 33px}
+.task.sel .addp{display:block}
+.addp input{border:0;background:none;padding:2px 0;font-size:14px}
+/* compact row (Teamet, Planering) */
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 6px;border-radius:12px;cursor:pointer}
+.row:hover{background:rgba(255,255,255,.07)}
+.row.sel{background:rgba(255,255,255,.12)}
+.pb{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#2a0812}
+.pb.p1{background:var(--p1)}.pb.p2{background:var(--p2)}.pb.p3{background:var(--p3)}
+.row b{color:var(--rose);font-size:14.5px}
+.row .l1{}
+.row .tt{color:var(--mute);font-size:12.5px;margin-left:6px}
+.row .sub{font-size:12.5px;color:#eedde1}
+.row .sub .q{color:var(--red);font-weight:700}.row .sub .late{color:var(--mute);font-weight:600}
+.row .sub .wt{color:#ffd79c;font-weight:700}
+.row .rt{text-align:right;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.row .rt b{color:var(--ink);font-size:12.5px;display:block}
+.row.done .sub{color:var(--green)}
+/* teamet */
+.team{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,1fr);gap:12px;overflow-x:auto;min-height:0;padding-bottom:4px}
+.pc{display:flex;flex-direction:column;min-height:0}
+.pch{display:flex;align-items:center;gap:12px;padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.pch b{font-size:18px;display:block;line-height:1.15}
+.pch small{color:var(--mute);font-size:12.5px}
+.pch.mine{background:rgba(255,255,255,.06)}
+.pcb{padding:14px 18px 16px;overflow-y:auto}
+.pcb .tk b{font-size:15px}
+.pcb .task{padding:13px 14px 11px;background:rgba(255,255,255,.07);box-shadow:none}
+.pcb .sh{margin:16px 2px 8px}
+.gl{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--mute);padding:12px 6px 2px}
+.gl i{width:8px;height:8px;border-radius:2px;display:block}
+.gl span{margin-left:auto;letter-spacing:0}
+/* planering */
+.filt{display:flex;gap:6px;flex-wrap:wrap;padding:0 6px}
+.filt button{padding:6px 13px;border-radius:20px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600}
+.filt button.on{background:#fff;color:var(--wine)}
+.day{padding:16px clamp(14px,2.2vw,24px) 10px}
+.dh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;padding:0 6px}
+.dh h2{margin:0;font-size:17px;font-weight:800}
+.dh span{color:var(--mute);font-size:13px}
+.dh .ct{margin-left:auto;font-weight:700;color:var(--ink)}
+.li{display:grid;grid-template-columns:22px minmax(0,1fr) 20px;gap:11px;padding:8px 6px;border-top:1px solid var(--line);align-items:start}
+.li.d span{color:var(--dim);text-decoration:line-through}
+.rm{color:var(--dim)}.rm:hover{color:var(--red)}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:8px 6px;border-top:1px solid var(--line);font-size:13.5px}
+.mv s{color:var(--dim)}.mv b{color:var(--rose);margin-left:6px}
+/* väntar */
+.wg{padding:18px clamp(16px,2.4vw,28px)}
+.wg .wh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.wg .wh b{font-size:17px}
+.wg .wh small{color:var(--mute)}
+.wi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.wi b{color:var(--rose)}
+.wi .q{grid-column:1;color:#f1dfe3;font-size:13.5px}
+.wi .d{grid-row:1/3;grid-column:2;text-align:right;font-size:12.5px;color:var(--mute);white-space:nowrap}
+.wi .d.old{color:var(--red);font-weight:700}
+/* thread */
+.thread{display:flex;flex-direction:column}
+.th-h{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.th-h b{font-size:16px}
+.th-h small{color:var(--mute);display:block;font-size:12.5px}
+.th-h .x{margin-left:auto;color:var(--mute);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px}
+.th-h .x:hover{background:rgba(255,255,255,.08)}
+.th-b{padding:16px 20px 22px;display:flex;flex-direction:column;gap:18px}
+.lbl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mute);margin-bottom:7px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600;min-height:32px}
+.seg button:hover{background:rgba(255,255,255,.14)}
+.seg button.on{background:#fff;color:var(--wine)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.row2 input[type=date]{max-width:170px}
+.tit{font-size:20px;font-weight:800;border-color:transparent;background:none;padding:2px 0}
+.tit:hover,.tit:focus{border-color:rgba(255,255,255,.15);padding:2px 8px}
+.sub2{border-color:transparent;background:none;padding:0;color:var(--mute);font-size:14px}
+.sub2:hover,.sub2:focus{border-color:rgba(255,255,255,.15);padding:2px 8px}
+.waitbox{background:rgba(255,111,134,.12);border-radius:14px;padding:12px}
+.waitbox.idle{background:rgba(255,255,255,.04)}
+.waitbox p{margin:0 0 8px;font-size:13.5px}
+.msg{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px}
+.msg b{font-size:14px}
+.msg .tm{color:var(--mute);font-size:12px;margin-left:6px}
+.msg .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.mention{background:rgba(255,196,207,.2);color:var(--rose);font-weight:700;border-radius:4px;padding:0 3px}
+.comp{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.05)}
+.comp textarea{border:0;background:none;padding:4px 2px;min-height:44px}
+.comp textarea:focus{outline:none}
+.comp .cr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.comp .cr button.t{font-size:12.5px;font-weight:600;color:var(--mute);padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.08)}
+.comp .cr button.t.on{background:#fff;color:var(--wine)}
+.send,.btn{background:#fff;color:var(--wine);font-weight:700;border-radius:10px;padding:8px 14px}
+.send{margin-left:auto}
+.btn.g{background:rgba(255,255,255,.1);color:var(--ink)}
+details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:600}
+.hist{font-size:12.5px;color:var(--mute);padding:3px 0}
+.foot{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
+.danger{color:var(--red);font-weight:600;font-size:13px}
+.sum .kd2{font-size:13px;font-weight:700;color:var(--rose)}
+.sum .vd2{font-size:21px;font-weight:800;line-height:1.25;margin:2px 0 6px}
+.sum .okline{color:var(--green);font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}
+.facts span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
+.facts b{font-size:14px}
+.si{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.si .ck{width:20px;height:20px;border-radius:6px;background:var(--green);color:#2a0812;font-weight:800;font-size:12px;display:grid;place-items:center}
+.si .sm{font-size:12.5px;color:var(--mute);margin-top:2px}
+.si .sn{font-size:14px;color:#fff;margin:4px 0;padding:8px 10px;background:rgba(255,255,255,.06);border-radius:10px}
+.si .nf{margin-left:0}
+.tx2{white-space:pre-wrap}
+@media(max-width:500px){.facts{grid-template-columns:minmax(0,1fr)}}
+.hcard{background:rgba(255,255,255,.07);border-radius:18px;padding:16px 18px}
+.hcard .kd2{font-size:13px;font-weight:700;color:var(--rose)}
+.hcard .vd2{font-size:20px;font-weight:800;line-height:1.25;margin:2px 0 12px}
+.hcard .okline{color:var(--green);font-weight:800;margin:-6px 0 12px}
+.kv{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.kv span{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--mute);text-transform:uppercase}
+.kv b{font-size:15px}.kv b.lt{color:#ffb3c0}
+.kv small{display:block;font-weight:500;color:var(--mute);font-size:12.5px;margin-top:2px}
+.status{border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.status.wt{background:rgba(240,179,90,.16)}.status.q{background:rgba(255,111,134,.16);display:block}
+.status .sm{font-size:12.5px;color:var(--mute);margin-top:2px}
+.abar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ab{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;background:rgba(255,255,255,.08);font-size:13px;font-weight:700;min-height:64px}
+.ab svg.i{width:22px;height:22px}
+.ab:hover{background:rgba(255,255,255,.14)}
+.ab.on{background:#fff;color:var(--wine)}
+.ab.done{background:var(--green);color:#10301f}
+.sheet{background:rgba(255,255,255,.07);border-radius:16px;padding:16px}
+.sq{font-size:14px;font-weight:700;margin-bottom:8px}
+.sq .opt{font-weight:500;color:var(--mute);font-size:12.5px}
+.seg.big button{min-height:40px;padding:8px 14px;font-size:14px}
+.btn.wide{width:100%;padding:12px}
+.more{background:rgba(255,255,255,.04);border-radius:14px;padding:12px 14px}
+.more summary{font-size:13.5px}
+.more .mg2{margin-top:14px}
+.rmrow{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.hist b{color:#eedde1}.hist span{color:var(--dim)}
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid rgba(79,209,139,.5)}
+.tl li{position:relative;padding:0 0 16px 10px}
+.tl li:before{content:"";position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--green)}
+.tlt{font-weight:600}
+.tlm{font-size:12.5px;color:var(--mute);margin-top:2px}
+.tln{font-size:14px;color:#fff;margin-top:4px;font-style:italic}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:var(--wine);border-radius:14px;padding:12px 16px;font-weight:700;display:flex;gap:16px;align-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:calc(100% - 32px)}
+.toast button{color:var(--wine);text-decoration:underline;font-weight:800}
+.act .ref{color:var(--rose);font-weight:600;font-size:12.5px;cursor:pointer}
+@media(max-width:1180px){.app{grid-template-columns:210px minmax(0,1fr)}.thread{position:fixed;top:12px;right:12px;bottom:12px;width:min(420px,calc(100% - 24px));z-index:20;background:rgba(70,16,30,.86)}.thread.idle{display:none}}
+@media(max-width:760px){body{overflow:auto}.app,.app.wide{grid-template-columns:minmax(0,1fr);height:auto;min-height:100%}.side{flex-direction:row;overflow-x:auto;padding:2px 0;gap:6px;align-items:center}.ws small,.ws b,.sep,.me label{display:none}.ws{padding:0}.newb{margin:0;flex:none}.newb span{display:none}.nv{width:auto;white-space:nowrap;flex:none;background:rgba(255,255,255,.08)}.nv .n,.nv .bd{margin-left:4px}.me{margin:0;padding:0;flex:none}.team{grid-auto-columns:86%;scroll-snap-type:x mandatory;min-height:70vh}.pc{scroll-snap-align:start}.thread{inset:0;width:100%;border-radius:0}}
+/* inloggning + skapa via Claude */
+.login{position:fixed;inset:0;display:grid;place-items:center;z-index:60;padding:16px}
+.login form{width:min(380px,100%);background:rgba(255,255,255,.07);backdrop-filter:blur(26px) saturate(1.2);-webkit-backdrop-filter:blur(26px) saturate(1.2);border-radius:22px;padding:30px 26px;display:grid;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.login h1{margin:0;font-size:24px}.login p{margin:0 0 6px;color:var(--mute)}
+.login .btn{padding:12px 18px;font-size:15px}.login .err{color:var(--red);min-height:20px;font-size:13.5px}
+.me .out{margin-top:8px;font-size:12.5px;color:var(--mute);text-decoration:underline;background:none;padding:0}
+.steps{display:grid;gap:10px;margin-top:14px}
+.step{display:flex;gap:12px;align-items:flex-start;color:var(--mute);font-size:14px}
+.step b{flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.12);color:var(--ink);display:grid;place-items:center;font-size:12.5px}
+.step.on{color:var(--ink)}.step.on b{background:#fff;color:var(--wine)}
+.paste{margin-top:16px}.paste textarea{min-height:120px;font-size:14px;background:rgba(255,255,255,.05);border:0;border-radius:14px;padding:14px 16px}
+</style>
+</head>
+<body>
+
+<div class="silk" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+<div class="app" id="app">
+  <nav class="side" id="side"></nav>
+  <main class="content" id="main"></main>
+  <aside class="panel thread idle" id="thread"></aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const CREATORS=["Natalie","Martin"];
+const TEAM=["Natalie","Martin","Jakob","Kevin"];
+const PL={1:"Gör först",2:"Gör sedan",3:"Gör sist"};
+const DAYS=["sön","mån","tis","ons","tor","fre","lör"],DAYL=["Söndag","Måndag","Tisdag","Onsdag","Torsdag","Fredag","Lördag"],MON=["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
+const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',team:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',wait:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',plus:'<path d="M12 5v14M5 12h14"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'};
+const svg=k=>`<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addD=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const wd=s=>new Date(s+"T12:00").getDay();
+const nextWork=s=>{let d=addD(s,1);while(wd(d)===0||wd(d)===6)d=addD(d,1);return d};
+let TODAY,TD,TOM,NEXTMON;
+function setDay(){TODAY=iso(new Date());TD=new Date(TODAY+"T12:00");TOM=nextWork(TODAY);let d=addD(TODAY,1);while(wd(d)!==1)d=addD(d,1);NEXTMON=d}
+setDay();
+const dl=s=>{const d=new Date(s+"T12:00");return DAYS[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)};
+const dlong=s=>{const d=new Date(s+"T12:00");return DAYL[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)};
+const week=s=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+3-(d.getDay()+6)%7);const y=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-y)/864e5-3+(y.getDay()+6)%7)/7)};
+const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||"");
+const daysSince=t=>t?Math.max(0,Math.round((new Date(TODAY+"T12:00")-new Date(t.slice(0,10)+"T12:00"))/864e5)):0;
+const stamp=t=>{if(!t)return"";const d=new Date(t);return(iso(d)===TODAY?"idag":d.getDate()+"/"+(d.getMonth()+1))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+
+let me="",locked=false,view="idag",pf="";
+try{me=localStorage.getItem("xft-me")||"";view=localStorage.getItem("xft-v5")||"idag"}catch(e){}
+if(!TEAM.includes(me))me="";if(view==="plan"||view==="vantar")view="kommande";if(!["idag","team","kommande","skapa"].includes(view))view="idag";
+let tasks=[],spika=[],logs=[],db=null,sample=null,uid=null,sel=null,mode="idle",tagSel=new Set(),draft=null,dirty=false,msg="";
+
+const mg=(n,c)=>n?`<span class="mg${c?" "+c:""}">${esc(n.slice(0,2).toUpperCase())}</span>`:`<span class="mg none${c?" "+c:""}">?</span>`;
+const items=t=>Object.entries(t.items||{}).filter(([k,v])=>v&&v.text).map(([k,v])=>({k,...v})).sort((a,b)=>(a.order??0)-(b.order??0));
+const asked=t=>Object.entries(t.asks||{}).filter(([k,v])=>v&&TEAM.includes(k)).map(([k])=>k);
+const live=()=>tasks.filter(t=>!t.archived);
+const open=()=>live().filter(t=>!t.done);
+const doneToday=()=>live().filter(t=>t.done&&(t.doneAt||"").slice(0,10)===TODAY);
+const eff=t=>!isD(t.due)?"":t.due<TODAY?TODAY:t.due;
+const late=t=>isD(t.due)&&t.due<TODAY;
+const waiting=t=>!!(t.wait&&t.wait.on);
+const fol=t=>waiting(t)&&isD(t.wait.follow)?t.wait.follow:"";
+const waitDue=t=>!!fol(t)&&fol(t)<=TODAY;
+const pendF=i=>i&&i.done&&isD(i.follow)&&!i.followDone;
+const itemDue=t=>Object.values(t.items||{}).some(i=>pendF(i)&&i.follow<=TODAY);
+const followDue=t=>waitDue(t)||itemDue(t);
+const todayWork=t=>!waiting(t)&&!followOnly(t)&&eff(t)===TODAY;
+const workday=d=>{let x=d;while(wd(x)===0||wd(x)===6)x=addD(x,1);return x};
+const followOnly=t=>{const it=items(t);return it.length>0&&it.every(x=>x.done)&&it.some(pendF)};
+const fEntries=list=>{const out=[];list.forEach(t=>{items(t).filter(pendF).forEach(i=>out.push({t,i,date:i.follow,kind:"item"}));if(waiting(t)&&isD(fol(t)))out.push({t,date:fol(t),kind:"wait"})});return out.sort((a,b)=>a.date.localeCompare(b.date)||a.t.prio-b.t.prio)};
+const fWhat=e=>e.kind==="item"?e.i.text:"Väntar på "+waitLabel(e.t)+(e.t.wait.what&&e.t.wait.on!=="annat"?": "+e.t.wait.what:"");
+const fKey=e=>e.t.id+"|"+(e.kind==="item"?e.i.k:"wait");
+let fFor="";const fDraft={},fDraftD={};
+function fInfo(e){const t=e.t;if(e.kind==="wait")return`Väntar på ${esc(waitLabel(t))}${t.wait.what&&t.wait.on!=="annat"?": "+esc(t.wait.what):""} · sedan ${t.wait.since?esc(dl(t.wait.since.slice(0,10))):"–"}${t.wait.last?` · senast: ”${esc(t.wait.last)}”`:""}`;
+  const i=e.i;return`Uppföljning – ${esc(i.text.replace(/\.$/,""))} · gjordes ${i.doneAt?esc(dl(i.doneAt.slice(0,10))):""}${i.doneBy?" av "+esc(i.doneBy):""}${(i.fnote||i.note)?`: ”${esc(i.fnote||i.note)}”`:""}`}
+function followCard(e){const t=e.t,lt=e.date<TODAY,key=fKey(e);
+  const form=fFor===key?`<div class="nf" data-ff="${esc(key)}"><div class="nfl">Hur gick uppföljningen?</div><textarea class="ffi" rows="3" placeholder="T.ex. Anna svarade, feedback mottagen">${esc(fDraft[key]||"")}</textarea><div class="nfl" style="margin-top:12px">Följ upp igen? <span>valfritt</span></div>${dateBtn("ffd",fDraftD[key]||"","Välj datum")}<div class="fbtn"><button class="btn g" data-fx>Avbryt</button><button class="btn" data-fs>Spara</button></div></div>`:"";
+  return`<div class="task fcard"><div class="tb" data-open="${esc(t.id)}"><span class="kd">${esc(t.client)}</span><span class="vd">${esc(t.title||fWhat(e))}</span><span class="nv2"><span class="n1${lt?" late":""}">${e.date===TODAY?"Idag":lt?"Försenad "+daysSince(e.date)+(daysSince(e.date)===1?" dag":" dagar"):esc(dlong(e.date))}</span><span class="n2">${esc(whoTxt(t))}</span></span></div>
+  <div class="finfo">${fInfo(e)}</div>
+  ${form||`<div class="fbtn"><label class="datebtn"><span class="dlab">Skjut upp</span><input type="date" data-fpd="${esc(key)}" min="${addD(TODAY,1)}"></label><button class="btn" data-fok="${esc(key)}">Klar</button></div>`}</div>`}
+function followRow(e){const t=e.t;return`<div class="row" data-open="${esc(t.id)}"><div><div class="l1"><b>${esc(t.client)}</b><span class="tt" style="color:#fff;font-weight:600;font-size:14px">${esc(t.title||fWhat(e))}</span></div><div class="sub" style="color:#ffd79c">${fInfo(e)}</div></div><div class="rt"><b>${esc(t.who.join(", ")||"Ej tilldelad")}</b></div></div>`}
+const folTxt=f=>f===TODAY?"idag":f===addD(TODAY,1)?"imorgon":dl(f);
+const waitLabel=t=>t.wait.on==="kund"?"kund":t.wait.on==="annat"?(t.wait.what||"annat"):t.wait.on;
+const fmt=s=>esc(s).replace(new RegExp("@("+TEAM.join("|")+")","g"),'<span class="mention">@$1</span>');
+const say=s=>{msg=s;renderMain()};
+const needMe=()=>{if(me)return true;say("Du är inte inloggad.");return false};
+const canCreate=()=>CREATORS.includes(me);
+const byOrder=(a,b)=>(a.due||"9").localeCompare(b.due||"9")||(a.order??0)-(b.order??0);
+const comments=t=>logs.filter(l=>l.ref===t.id&&l.type==="comment");
+const owns=(t,p)=>p?t.who.includes(p):!t.who.length;
+const waitList=()=>{const out=[];open().forEach(t=>{if(waiting(t))out.push({t,on:t.wait.on,what:t.wait.what,since:t.wait.since,by:t.wait.by,follow:fol(t)});items(t).filter(pendF).forEach(i=>out.push({t,on:"punkt",what:i.text+(i.note?" – "+i.note:""),since:i.doneAt,by:i.doneBy,follow:i.follow}));asked(t).forEach(p=>{const l=comments(t).find(c=>(c.mentions||[]).includes(p));out.push({t,on:p,what:l?l.text:"Fråga i tråden",since:l?l.at:"",by:t.asks[p],q:1})})});return out};
+
+/* ---------- pieces ---------- */
+const whenTxt=t=>{let w=!isD(t.due)?"Inget datum":late(t)?"Försenad "+daysSince(t.due)+(daysSince(t.due)===1?" dag":" dagar"):t.due===TODAY?"Idag":t.due===addD(TODAY,1)?"Imorgon":dl(t.due).replace(/^./,c=>c.toUpperCase());if(t.dueText)w+=" · "+t.dueText;return w};
+const whoTxt=t=>t.who.length?t.who.join(" & "):"Ej tilldelad";
+function metaLine(t,viewer){
+  const m=[];
+  const others=t.who.filter(p=>p!==viewer);
+  if(viewer&&t.who.includes(viewer)&&others.length)m.push(`Med ${esc(others.join(", "))}`);
+  if(!viewer)m.push(esc(t.who.join(", ")||"Ej tilldelad"));
+  if(followDue(t))m.push(`<span class="wt">Följ upp: väntar på ${esc(waitLabel(t))}${t.wait.what&&t.wait.on!=="annat"?" – "+esc(t.wait.what):""}</span>`);
+  else if(late(t))m.push(`<span class="late">Från ${dl(t.due)}</span>`);
+  if(t.dueText)m.push(esc(t.dueText));
+  const q=asked(t);if(q.length)m.push(`<span class="q">Fråga till ${esc(q.join(", "))}</span>`);
+  return m.length?`<div class="meta">${m.join("<span>·</span>")}</div>`:"";
+}
+function taskFull(t,viewer){
+  const it=items(t),c=comments(t),last=c[0];
+  const q=asked(t);
+  return`<div class="task${sel===t.id?" sel":""}"><div class="tb" data-open="${esc(t.id)}"><span class="kd">${esc(t.client)}</span>${it.length===1&&it[0].text===t.title?"":`<span class="vd">${esc(t.title||"Vad ska göras?")}</span>`}<span class="nv2"><span class="n1${late(t)?" late":""}">${esc(whenTxt(t))}</span><span class="n2">${esc(whoTxt(t))}</span></span></div>
+  ${t.firstDue&&t.firstDue<t.due&&!t.done?`<div class="rolled">Ej klar ${esc(dl(t.firstDue))} – flyttad hit automatiskt</div>`:""}${t.desc?`<div class="bg">${esc(t.desc)}</div>`:""}${waitDue(t)?`<div class="note wt">Följ upp: väntar på ${esc(waitLabel(t))}${t.wait.what&&t.wait.on!=="annat"?" – "+esc(t.wait.what):""}</div>`:""}${q.length?`<div class="note q">Fråga till ${esc(q.join(", "))}</div>`:""}
+  <div class="hw">${it.map(i=>itemHtml(t,i)).join("")}</div>${it.length&&it.every(x=>x.done)&&!it.some(pendF)&&!noteFor.startsWith(t.id+"|")?`<div class="fin">Alla punkter är klara. <button class="btn" data-fin="${esc(t.id)}">Avsluta uppgiften</button></div>`:""}
+  ${c.length?`<div class="tp" data-open="${esc(t.id)}">${mg(last.by)}<b>${c.length} svar</b><span>senast ${esc(last.by||"")} ${esc(stamp(last.at))}</span></div>`:""}
+  <label class="addp"><input data-add="${esc(t.id)}" placeholder="+ Lägg till punkt"></label></div>`;
+}
+function rowHtml(t,opt={}){
+  const it=items(t),d=it.filter(i=>i.done).length,nx=it.find(i=>!i.done);
+  let sub="";
+  if(followDue(t))sub=`<span class="wt">Följ upp: ${esc(waitLabel(t))}</span>`;
+  else if(waiting(t))sub=`<span class="wt">Väntar på ${esc(waitLabel(t))}${fol(t)?" · följ upp "+folTxt(fol(t)):""}</span>`;
+  else if(late(t)&&!t.done)sub=`<span class="late">Från ${dl(t.due)}</span> · ${esc(nx?nx.text:"")}`;
+  else if(asked(t).length)sub=`<span class="q">Fråga till ${esc(asked(t).join(", "))}</span> · ${esc(nx?nx.text:"")}`;
+  else sub=esc(t.done?"Klar"+(t.doneAt?" "+stamp(t.doneAt):"")+(t.doneBy?" · "+t.doneBy:""):nx?nx.text:t.desc||"");
+  const right=opt.right==="who"?`<b>${esc(t.who.join(", ")||"Ej tilldelad")}</b>${it.length?d+"/"+it.length:""}`:`${it.length?d+"/"+it.length:""}`;
+  if(opt.right==="with"&&t.who.length>1)sub=`med ${esc(t.who.filter(p=>p!==opt.p).join(", "))} · `+sub;
+  return`<div class="row${sel===t.id?" sel":""}${t.done?" done":""}" data-open="${esc(t.id)}"><div><div class="l1"><b>${esc(t.client)}</b><span class="tt" style="color:#fff;font-weight:600;font-size:14px">${esc(t.title)}</span></div><div class="sub">${sub}${t.dueText&&!waiting(t)?" · "+esc(t.dueText):""}</div></div><div class="rt">${right}</div></div>`;
+}
+const PS={1:["Gör först",""],2:["Gör sedan",""],3:["Gör sist",""]};
+
+/* ---------- nav ---------- */
+function renderSide(){
+  const o=open(),mine=me?o.filter(t=>t.who.includes(me)):[];
+  const nv=(k,ic,n,c,b)=>`<button class="nv${view===k?" on":""}" data-v="${k}">${svg(ic)}${n}${b?`<span class="bd">${b}</span>`:c!==undefined?`<span class="n">${c}</span>`:""}</button>`;
+  const idagN=mine.filter(todayWork).length+fEntries(mine).filter(e=>e.date<=TODAY).length;
+  $("side").innerHTML=`<div class="ws"><i>XFT</i><div><b>XFT Produktion</b><small>${DAYL[TD.getDay()]} ${TD.getDate()} ${MON[TD.getMonth()]}</small></div></div>
+  ${canCreate()?`<button class="newb${view==="skapa"?" on":""}" id="bMorning">${svg("doc")}<span>Skapa dagens TO DO</span></button>`:`<button class="newb" id="bNew">${svg("plus")}<span>Lägg till aktivitet</span></button>`}
+  ${nv("idag","sun","Idag",me?idagN:undefined)}${nv("team","team","Teamet",o.filter(todayWork).length+fEntries(o).filter(e=>e.date<=TODAY).length)}${nv("kommande","cal","Kommande TO DO",o.filter(t=>!waiting(t)&&!followOnly(t)&&eff(t)!==TODAY).length+fEntries(o).filter(e=>e.date>TODAY).length)}
+  ${canCreate()?`<div class="sep"></div><button class="nv" id="bNew">${svg("plus")}Lägg till aktivitet</button>`:""}
+  <div class="me">${locked?`<label>INLOGGAD SOM</label><div class="lock">${mg(me)}${esc(me)}</div><button class="out" id="bOut">Logga ut</button>`:`<label for="meSel">JAG ÄR</label><select id="meSel"><option value="">Välj…</option>${TEAM.map(n=>`<option${n===me?" selected":""}>${n}</option>`).join("")}</select>`}</div>`;
+  $("side").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;msg="";try{localStorage.setItem("xft-v5",view)}catch(e){}render()});
+  if($("meSel"))$("meSel").onchange=e=>{me=e.target.value;try{localStorage.setItem("xft-me",me)}catch(x){}msg="";render()};
+  $("bNew").onclick=openNew;if($("bMorning"))$("bMorning").onclick=openMorning;if($("bOut"))$("bOut").onclick=async()=>{try{await SB.auth.signOut()}catch(e){}location.reload()};
+}
+
+/* ---------- views ---------- */
+function viewIdag(o){
+  if(!me)return[`<h1>Idag</h1><p>Välj vem du är längst ner i menyn.</p>`,`<section class="panel ps fu"><div class="empty">När du har valt ditt namn ser du dina uppgifter här.</div></section>`];
+  const mine=o.filter(t=>t.who.includes(me));
+  const work=mine.filter(todayWork),fu=fEntries(mine).filter(e=>e.date<=TODAY),dn=doneToday().filter(t=>t.who.includes(me));
+  const lateN=work.filter(late).length;
+  const head=`<h1>Hej ${esc(me)}</h1><p><b style="color:#fff">Allt nedan ska göras idag – i den här ordningen.</b><br>${DAYL[TD.getDay()]} ${TD.getDate()} ${MON[TD.getMonth()]} · ${work.length+fu.length} att göra idag${lateN?` · ${lateN} försenade`:""}${dn.length?` · ${dn.length} klara`:""}</p>`;
+  let inner=[1,2,3].map(p=>{const ts=work.filter(t=>t.prio===p).sort(byOrder),fs=fu.filter(e=>e.t.prio===p);return ts.length+fs.length?`<div class="sh big">${PS[p][0].toUpperCase()}<span class="ct">${ts.length+fs.length}</span></div>${ts.map(t=>taskFull(t,me)).join("")}${fs.map(followCard).join("")}`:""}).join("");
+  let body=`<div class="stack">${inner||`<section class="panel sec"><div class="empty">Allt klart för idag.</div></section>`}</div>`;
+  if(dn.length)body+=`<section class="panel sec"><details><summary><b style="color:var(--green)">Klart idag</b> · ${dn.length}</summary>${dn.map(t=>rowHtml(t)).join("")}</details></section>`;
+  return[head,body];
+}
+function viewTeam(o){
+  const cols=[...TEAM];if(o.some(t=>!t.who.length))cols.push("");if(me)cols.sort((a,b)=>(b===me)-(a===me));
+  const head=`<h1>Teamet</h1><p>Vad var och en gör idag · ${o.filter(todayWork).length+fEntries(o).filter(e=>e.date<=TODAY).length} uppgifter</p>`;
+  const body=`<div class="team">${cols.map(p=>{
+    const ts=o.filter(t=>owns(t,p));const work=ts.filter(todayWork),fu=fEntries(ts).filter(e=>e.date<=TODAY),wt=ts.filter(t=>waiting(t)&&!waitDue(t)),dn=doneToday().filter(t=>owns(t,p));
+    const g=(lab,col,list,pr)=>{const fs=fu.filter(e=>e.t.prio===pr);return list.length+fs.length?`<div class="sh">${lab}<span class="ct">${list.length+fs.length}</span></div>${list.map(t=>taskFull(t,p)).join("")}${fs.map(followCard).join("")}`:""};
+    return`<section class="panel pc"><div class="pch${p&&p===me?" mine":""}">${mg(p,"lg")}<div><b>${esc(p||"Ej tilldelad")}${p&&p===me?" (du)":""}</b><small>${work.length+fu.length} idag${wt.length?` · ${wt.length} väntar`:""}${dn.length?` · ${dn.length} klara`:""}</small></div></div>
+    <div class="pcb">${work.length+fu.length?"":`<div class="empty">Inget kvar idag.</div>`}${g("PRIO 1","var(--p1)",work.filter(t=>t.prio===1).sort(byOrder),1)}${g("PRIO 2","var(--p2)",work.filter(t=>t.prio===2).sort(byOrder),2)}${g("PRIO 3","var(--p3)",work.filter(t=>t.prio===3).sort(byOrder),3)}</div></section>`}).join("")}</div>`;
+  return[head,body];
+}
+function viewKommande(o){
+  const PF=o.filter(t=>!pf||owns(t,pf==="-"?"":pf));
+  const L=PF.filter(t=>!waiting(t)&&!followOnly(t)&&eff(t)!==TODAY);const FE=fEntries(PF).filter(e=>e.date>TODAY);
+  const dates=[...new Set([...L.filter(t=>isD(t.due)).map(t=>t.due),...FE.map(e=>e.date)])].sort();
+  const rel=d=>{const n=Math.round((new Date(d+"T12:00")-TD)/864e5);return n===1?"imorgon":n<7?"om "+n+" dagar":"vecka "+week(d)};
+  const dname=d=>{const x=new Date(d+"T12:00");return DAYL[x.getDay()]+" "+x.getDate()+" "+MON[x.getMonth()]};
+  const block=(ts,fs)=>[1,2,3].map(p=>{const a=ts.filter(t=>t.prio===p).sort(byOrder),b=fs.filter(e=>e.t.prio===p);return a.length+b.length?`<div class="sh" style="margin:10px 0 2px">${PL[p].toUpperCase()}</div>${a.map(t=>rowHtml(t,{right:"who"})).join("")}${b.map(followRow).join("")}`:""}).join("");
+  const head=`<h1>Kommande TO DO</h1><p>Allt som ska göras framåt, dag för dag. Uppföljningar ligger på den dag ni valt.</p>`;
+  const filt=`<div class="filt">${[["","Alla"],...TEAM.map(p=>[p,p]),["-","Ej tilldelad"]].map(([k,n])=>`<button class="${pf===k?"on":""}" data-pf="${k}">${n}</button>`).join("")}</div>`;
+  let body=filt+dates.map(d=>{const ts=L.filter(t=>t.due===d),fs=FE.filter(e=>e.date===d);return`<section class="panel sec day2"><div class="dh2"><h2>${esc(dname(d))}</h2><span>${rel(d)}</span><span class="ct">${ts.length+fs.length}</span></div>${block(ts,fs)}</section>`}).join("");
+  const nd=L.filter(t=>!isD(t.due));
+  if(nd.length)body+=`<section class="panel sec day2"><div class="dh2"><h2>Utan datum</h2><span>uppföljning och kontroll</span><span class="ct">${nd.length}</span></div>${block(nd,[])}</section>`;
+  if(!dates.length&&!nd.length)body+=`<section class="panel sec"><div class="empty">Inget planerat framåt.</div></section>`;
+  const sp=spika.slice().sort((a,b)=>(a.order??0)-(b.order??0));
+  const moves=logs.filter(l=>l.type==="move"&&daysSince(l.at)<=14);
+  body+=`<section class="panel sec"><div class="dh"><h2>Datum att spika</h2><span>bocka av när datumet är bekräftat med kunden</span><span class="ct">${sp.filter(s=>!s.done).length}</span></div>${sp.map(s=>`<div class="li${s.done?" d":""}"><button class="cb${s.done?" on":""}" data-sk="${esc(s.id)}">${s.done?"✓":""}</button><span>${esc(s.text)}</span><button class="rm" data-sx="${esc(s.id)}" aria-label="Ta bort">✕</button></div>`).join("")}<label class="addp" style="display:block;padding:8px 6px 4px"><input id="sN" placeholder="+ Lägg till datum att spika"></label></section>`;
+  if(moves.length)body+=`<section class="panel sec"><div class="dh"><h2>Flyttade datum</h2><span>senaste 14 dagarna</span><span class="ct">${moves.length}</span></div>${moves.map(l=>`<div class="mv"><span>${esc(l.refTitle||"")} · <span style="color:var(--mute)">${esc(l.by||"")}</span></span><span><s>${l.from?dl(l.from):"inget datum"}</s><b>${l.to?dl(l.to):"inget datum"}</b></span></div>`).join("")}</section>`;
+  return[head,body];
+}
+function viewSkapa(){
+  const head=`<h1>Skapa dagens TO DO</h1><p>Skriv allt som ska göras – hur ostrukturerat som helst. Claude sorterar det i kund, vad, hur, när och vem. Du ser allt innan något sparas.</p><div class="steps"><div class="step${mStep?"":" on"}"><b>1</b><span>Skriv listan och klicka på <em>Kopiera till Claude</em>. Claude öppnas i en ny flik.</span></div><div class="step${mStep?" on":""}"><b>2</b><span>Klistra in i Claude och skicka. Kopiera hela svaret.</span></div><div class="step${mStep?" on":""}"><b>3</b><span>Klistra in svaret här nedanför och klicka på <em>Läs in</em>.</span></div></div>`;
+  const body=`<section class="panel sec skapa${draft||mStep?" hasdraft":""}"><textarea id="mT" placeholder="idag 2/12&#10;savelend – kolla att legal godkänt manus, martin + jag&#10;lulu feedback flyttas till 4/12, måste mejla arina&#10;…">${esc(mText)}</textarea><div class="sk-foot"><span id="mS">${esc(mStatus)}</span><span id="mAuto" class="auto">${mText&&mSavedAt?"Utkast sparat "+esc(stamp(mSavedAt)):mText?"":"Texten sparas automatiskt medan du skriver"}</span><button class="btn${mStep?" g":""}" id="mP">${mStep?"Kopiera igen":"Kopiera till Claude"}</button></div>${mStep&&!draft?`<div class="paste"><div class="lbl">CLAUDES SVAR</div><textarea id="mR" placeholder="Klistra in hela svaret från Claude här">${esc(mReply)}</textarea><div class="sk-foot"><button class="btn g" id="mC">Avbryt</button><button class="btn" id="mL">Läs in</button></div></div>`:""}</section><div id="mO"></div>`;
+  return[head,body];
+}
+function renderMain(){if(view==="skapa"&&me&&!canCreate())view="idag";
+  const M=$("main");$("app").classList.toggle("wide",(view==="team"||view==="skapa")&&mode==="idle");
+  if(!db){M.innerHTML=`<div class="vh"><h1>Laddar…</h1></div>`;return}
+  const o=open();
+  const [head,body]=view==="team"?viewTeam(o):view==="kommande"?viewKommande(o):view==="skapa"?viewSkapa():viewIdag(o);
+  M.innerHTML=`${msg?`<div class="bar">${esc(msg)}</div>`:""}<div class="vh">${head}</div>${body}`;
+  M.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openTask(b.dataset.open)));
+  bindItems(M);
+  if(view==="skapa"){$("mT").oninput=e=>saveDraftText(e.target.value);$("mP").onclick=parse;if($("mR")){$("mR").oninput=e=>{mReply=e.target.value};$("mL").onclick=readReply;$("mC").onclick=()=>{mStep=false;mReply="";mStatus="";renderMain()}}if(draft){drawDraft();if(scrollDraft){scrollDraft=false;setTimeout(()=>{try{$("mO").scrollIntoView({behavior:"smooth",block:"start"})}catch(e){}},50)}}setTimeout(()=>{try{if(!draft&&!mText)$("mT").focus()}catch(e){}},0)}
+  M.querySelectorAll("[data-add]").forEach(i=>i.onkeydown=e=>{if(e.key!=="Enter"||!i.value.trim())return;const t=tasks.find(x=>x.id===i.dataset.add);const v=i.value.trim();i.value="";addItem(t,v)});
+  M.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{pf=b.dataset.pf;renderMain()});
+  M.querySelectorAll("[data-sk]").forEach(b=>b.onclick=()=>{const s=spika.find(x=>x.id===b.dataset.sk);wr("spika/"+s.id,{done:!s.done},(s.done?"öppnade igen: ":"spikat: ")+s.text)});
+  M.querySelectorAll("[data-sx]").forEach(b=>b.onclick=async()=>{if(!needMe())return;const s=spika.find(x=>x.id===b.dataset.sx);try{await db.doc("spika/"+s.id).delete();log("","tog bort: "+s.text)}catch(e){}});
+  if($("sN"))$("sN").onkeydown=async e=>{if(e.key!=="Enter"||!e.target.value.trim()||!needMe())return;const t=e.target.value.trim();e.target.value="";try{await db.collection("spika").add({text:t,done:false,order:spika.length+1});log("","att spika: "+t)}catch(x){}};
+}
+
+/* ---------- writes ---------- */
+async function log(ref,text,type,extra){if(!db)return;try{await db.collection("log").add({ref:ref||"",type:type||"change",text,by:me,uid,at:new Date().toISOString(),refTitle:ref?(tasks.find(t=>t.id===ref)||{}).client||"":"",...(extra||{})})}catch(e){}}
+async function wr(path,data,txt,ref,type,extra){if(!needMe())return;try{await db.doc(path).update(data);if(txt)log(ref||"",txt,type,extra)}catch(e){say("Kunde inte spara: "+(e.message||e.code))}}
+const upd=(t,data,txt,type,extra)=>wr("uppg/"+t.id,{...data,updated:new Date().toISOString(),updatedBy:me},txt,t.id,type,extra);
+let noteFor="";const noteDraft={},noteDraftF={};
+const pendingAfter=(t,k,patch)=>items(t).some(x=>{const y=x.k===k?{...x,...patch}:x;return pendF(y)});
+const allDoneAfter=(t,k,patch)=>items(t).every(x=>(x.k===k?{...x,...patch}:x).done);
+function finish(t,k,patch,data){const all=allDoneAfter(t,k,patch),pend=pendingAfter(t,k,patch);if(all&&!pend&&!t.done){data.done=true;data.doneAt=new Date().toISOString();data.doneBy=me}else if((!all||pend)&&t.done)data.done=false;return data}
+function tick(t,k){const i=t.items[k];if(!i||!needMe())return;const done=!i.done;const patch=done?{done:true,doneBy:me,doneAt:new Date().toISOString()}:{done:false};const data=finish(t,k,patch,{items:{[k]:patch}});if(done&&data.done){delete data.done;delete data.doneAt;delete data.doneBy}noteFor=done?t.id+"|"+k:"";render();upd(t,data,(done?"bockade av: ":"öppnade igen: ")+i.text)}
+function closeIfReady(t,extra){const it=items(t);if(it.length&&it.every(x=>x.done)&&!it.some(pendF)&&!t.done){upd(t,{...(extra||{}),done:true,doneAt:new Date().toISOString(),doneBy:me},"uppgiften klar");toast("Uppgiften är klar – du hittar den under Klart idag");return true}return false}
+function itemHtml(t,i,inDetail){
+  const key=t.id+"|"+i.k,f=pendF(i),fd=f&&i.follow<=TODAY;
+  let h=`<div class="rw${i.done?" d":""}"><button class="cb${i.done?" on":""}" data-tk="${esc(key)}" aria-label="Bocka av">${i.done?"✓":""}</button><span style="display:flex;gap:8px"><span style="flex:1">${esc(i.text)}</span>${inDetail?`<button class="rm" data-dl="${esc(i.k)}" aria-label="Ta bort punkt">✕</button>`:""}</span></div>`;
+  if(i.done&&noteFor!==key&&(i.note||i.doneBy||f))h+=`<div class="dn">${i.doneBy?`<b>${esc(i.doneBy)}</b> ${esc(stamp(i.doneAt))}`:""}${i.note?` · ${esc(i.note)}`:""}${f?` · <span class="fw${fd?" due":""}">Följ upp ${fd?"idag":folTxt(i.follow)}</span>`:""}${i.followDone?` · <span class="ok">Uppföljt ${esc(i.followBy||"")}${i.followNote?": "+esc(i.followNote):""}</span>`:""} <button class="lk" data-ne="${esc(key)}">${i.note?"Ändra":"Lägg till anteckning"}</button></div>`;
+  if(noteFor===key){h+=`<div class="nf" data-nf="${esc(key)}"><div class="nfl">Hur gjordes det?</div><textarea class="nfi" rows="3" placeholder="T.ex. Mejlat Maria, väntar på svar om tid">${esc(noteDraft[key]??i.note??"")}</textarea><div class="nfl" style="margin-top:12px">Följ upp? <span>valfritt</span></div>${dateBtn("nfd",noteDraftF[key]??i.follow??"","Välj datum")}<div class="fbtn"><button class="btn g" data-nx>Hoppa över</button><button class="btn" data-ns>Spara</button></div></div>`}
+  return h;
+}
+function wireDate(root,sel,set){if(!root)return;const inp=root.querySelector(sel);if(!inp)return;inp.onchange=e=>set(e.target.value);const c=inp.closest(".dbw").querySelector(".dclr");if(c)c.onclick=e=>{e.preventDefault();set("")}}
+function bindItems(R){
+  R.querySelectorAll("[data-fok]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(!needMe())return;fFor=b.dataset.fok;render()});
+  R.querySelectorAll("[data-ff]").forEach(box=>{const key=box.dataset.ff,[id,k]=key.split("|");const t=tasks.find(x=>x.id===id);if(!t)return;
+    box.onclick=e=>e.stopPropagation();const ta=box.querySelector(".ffi");setTimeout(()=>{try{ta.focus()}catch(e){}},0);
+    const grow=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,260)+"px"};ta.addEventListener("input",()=>{dirty=true;fDraft[key]=ta.value;grow()});setTimeout(grow,0);
+    let fd=fDraftD[key]||"";const setD=v=>{fd=v;fDraftD[key]=v;box.querySelector(".dbw").outerHTML=dateBtn("ffd",v,"Välj datum");wireDate(box,".ffd",setD)};wireDate(box,".ffd",setD);
+    box.querySelector("[data-fx]").onclick=()=>{fFor="";delete fDraft[key];delete fDraftD[key];render()};
+    box.querySelector("[data-fs]").onclick=()=>{const note=ta.value.trim();fFor="";delete fDraft[key];delete fDraftD[key];dirty=false;
+      if(k==="wait"){if(fd){upd(t,{wait:{follow:fd,last:note}},"följde upp"+(note?": "+note:"")+" · ny uppföljning "+dl(fd));toast("Följ upp igen hamnar i to do-listan "+dlong(fd).toLowerCase())}else{upd(t,{wait:{on:"",what:"",since:"",by:"",follow:"",last:""}},"följde upp – klart"+(note?": "+note:""));toast("Klart – uppgiften är tillbaka i listan")}return}
+      const i=t.items[k];
+      if(fd){upd(t,{items:{[k]:{follow:fd,fnote:note||i.fnote||""}}},"följde upp: "+i.text+(note?" – "+note:"")+" · ny uppföljning "+dl(fd));toast("Följ upp igen hamnar i to do-listan "+dlong(fd).toLowerCase())}
+      else{const patch={followDone:true,followBy:me,followAt:new Date().toISOString(),followNote:note};const data=finish(t,k,patch,{items:{[k]:patch}});if(data.done)data.doneBy=me;upd(t,data,"följde upp: "+i.text+(note?" – "+note:""));toast(data.done?"Klart – uppgiften är avslutad":"Klart")}};
+  });
+  R.querySelectorAll("[data-fpd]").forEach(inp=>{inp.onclick=e=>e.stopPropagation();inp.onchange=e=>{if(!needMe()||!e.target.value)return;const v=e.target.value;const[id,k]=inp.dataset.fpd.split("|");const t=tasks.find(x=>x.id===id);if(!t)return;
+    if(k==="wait")upd(t,{wait:{follow:v}},"sköt upp uppföljning till "+dl(v));else upd(t,{items:{[k]:{follow:v}}},"sköt upp uppföljning till "+dl(v)+": "+t.items[k].text);toast("Uppföljningen flyttad till "+dlong(v).toLowerCase())}});
+  R.querySelectorAll("[data-fin]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(!needMe())return;closeIfReady(tasks.find(x=>x.id===b.dataset.fin))});
+  R.querySelectorAll("[data-tk]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[id,k]=b.dataset.tk.split("|");tick(tasks.find(t=>t.id===id),k)});
+  R.querySelectorAll("[data-ne]").forEach(b=>b.onclick=e=>{e.stopPropagation();noteFor=b.dataset.ne;render()});
+  R.querySelectorAll("[data-fd]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(!needMe())return;const[id,k]=b.dataset.fd.split("|");const t=tasks.find(x=>x.id===id),i=t.items[k];const patch={followDone:true,followBy:me,followAt:new Date().toISOString()};upd(t,finish(t,k,patch,{items:{[k]:patch}}),"följde upp: "+i.text)});
+  R.querySelectorAll("[data-nf]").forEach(box=>{const[id,k]=box.dataset.nf.split("|");const t=tasks.find(x=>x.id===id);if(!t)return;const i=t.items[k];
+    box.onclick=e=>e.stopPropagation();
+    const inp=box.querySelector(".nfi");setTimeout(()=>{try{inp.focus()}catch(e){}},0);
+    const grow=()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,260)+"px"};inp.addEventListener("input",()=>{dirty=true;noteDraft[box.dataset.nf]=inp.value;grow()});setTimeout(grow,0);
+    let fv=noteDraftF[box.dataset.nf]??i.follow??"";const setF=v=>{fv=v;noteDraftF[box.dataset.nf]=v;box.querySelector(".dbw").outerHTML=dateBtn("nfd",v,"Välj datum");wireDate(box,".nfd",setF)};wireDate(box,".nfd",setF);
+        const save=()=>{delete noteDraft[box.dataset.nf];delete noteDraftF[box.dataset.nf];const note=inp.value.trim();const patch={note,follow:fv,followDone:false};noteFor="";dirty=false;const data=finish(t,k,patch,{items:{[k]:patch}});if(data.done)data.doneBy=me;upd(t,data,"anteckning på: "+i.text+(note?" – "+note:"")+(fv?" · följ upp "+dl(fv):""));if(data.done)toast("Uppgiften är klar – du hittar den under Klart idag");else if(fv)toast("Följ upp hamnar i to do-listan "+dlong(fv).toLowerCase())};
+    box.querySelector("[data-ns]").onclick=save;inp.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))save()};
+    box.querySelector("[data-nx]").onclick=()=>{delete noteDraft[box.dataset.nf];delete noteDraftF[box.dataset.nf];noteFor="";if(!closeIfReady(t))render()};
+  });
+}
+function addItem(t,v){const it=items(t);const k="i"+Date.now().toString(36);upd(t,{items:{[k]:{text:v,done:false,order:(it.length?Math.max(...it.map(i=>i.order||0)):0)+1}},...(t.done?{done:false}:{})},"lade till punkt: "+v)}
+function moveTo(t,d){const from=t.due||"";if(d===from)return;upd(t,{due:d},d?"flyttade till "+dl(d):"tog bort datumet","move",{from,to:d})}
+
+/* ---------- thread ---------- */
+function openTask(id){sel=id;mode="task";act="";tagSel=new Set();dirty=false;renderMain();renderThread()}
+function closeThread(){sel=null;mode="idle";draft=null;renderMain();renderThread()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mode!=="idle")closeThread()});
+const folOpts=()=>[[TOM,TOM===addD(TODAY,1)?"Imorgon":DAYL[wd(TOM)]],[nextWork(TOM),"Om 2 dagar"],[NEXTMON,"Nästa vecka"]];
+const dateBtn=(cls,cur,empty)=>`<div class="dbw"><label class="datebtn${cur?" on":""}"><span class="dlab">${cur?"Följ upp "+dlong(cur).toLowerCase():empty}</span><input type="date" class="${cls}" min="${TODAY}" value="${esc(cur||"")}"></label>${cur?`<button class="dclr" aria-label="Ta bort datum">✕</button>`:""}</div>`;
+const folHtmlOld=cur=>{const known=folOpts().some(([d])=>d===cur);return`<div class="seg" id="wF">${folOpts().map(([d,n])=>`<button data-f="${d}" class="${cur===d?"on":""}">${n}</button>`).join("")}<button data-fo class="${cur&&!known?"on":""}">${cur&&!known?dl(cur):"Annat datum"}</button></div><div class="row2" style="margin-top:8px" id="wFDw" ${cur&&!known?"":"hidden"}><input type="date" id="wFD" value="${esc(cur||"")}"></div>`};
+
+let act="";
+function toast(msg,undo){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button id="tUndo">Ångra</button>':""}`;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},5000);if(undo)$("tUndo").onclick=()=>{el.hidden=true;undo()}}
+const itemWho=(t,i)=>{if(i.doneBy)return{by:i.doneBy,at:i.doneAt};const l=logs.find(x=>x.ref===t.id&&x.text&&x.text.startsWith("bockade av: "+i.text));return l?{by:l.by,at:l.at}:{by:"",at:""}};
+function fullDate(s){const d=new Date(s);return DAYS[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+" kl. "+String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")}
+function renderThread(){
+  const T=$("thread");T.classList.toggle("idle",mode==="idle");T.hidden=(view==="team"||view==="skapa")&&mode==="idle";
+  if(mode==="new"||mode==="morning")return;
+  if(mode==="idle"||!tasks.find(t=>t.id===sel)){mode="idle";T.classList.add("idle");
+    T.innerHTML=`<div class="th-h"><div><b>Aktivitet</b><small>Senaste kommentarer och ändringar</small></div></div><div class="th-b act">${logs.slice(0,40).map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span>${l.refTitle?`<div class="ref" data-ref="${esc(l.ref)}">${esc(l.refTitle)}</div>`:""}<div class="tx" style="${l.type==="comment"?"":"color:var(--mute);font-size:13.5px"}">${l.type==="comment"?fmt(l.text):esc(l.text)}</div></div></div>`).join("")||`<div class="hist">Ingen aktivitet ännu.</div>`}</div>`;
+    T.querySelectorAll("[data-ref]").forEach(r=>r.onclick=()=>{if(tasks.find(t=>t.id===r.dataset.ref))openTask(r.dataset.ref)});return}
+  T.hidden=false;
+  const t=tasks.find(x=>x.id===sel);
+  if(t.done)return renderSummary(T,t);
+  const it=items(t),com=comments(t).slice().reverse(),hist=logs.filter(l=>l.ref===t.id&&l.type!=="comment").slice().reverse(),w=t.wait||{};
+  const d=it.filter(i=>i.done).length;
+  const A=(k,label,icon)=>`<button class="ab${act===k?" on":""}" data-act="${k}">${svg(icon)}<span>${label}</span></button>`;
+  let sheet="";
+  if(act==="flytta"){const fri=(()=>{let x=TODAY;while(wd(x)!==5)x=addD(x,1);return x})();const opts=[[TODAY,"Idag"],[TOM,TOM===addD(TODAY,1)?"Imorgon":DAYL[wd(TOM)]],...(fri!==TODAY&&fri!==TOM?[[fri,"Fredag"]]:[]),[NEXTMON,"Nästa måndag"],["","Inget datum"]];
+    sheet=`<div class="sheet"><div class="sq">När ska den göras?</div><div class="seg big">${opts.map(([v,n])=>`<button data-mv="${v}" class="${(t.due||"")===v?"on":""}">${n}</button>`).join("")}<button id="mvOther">Välj datum</button></div><input type="date" id="mvDate" hidden value="${esc(isD(t.due)?t.due:"")}"><div class="sq" style="margin-top:14px">Klockslag <span class="opt">valfritt</span></div><input id="mvTime" value="${esc(t.dueText||"")}" placeholder="T.ex. kl. 13.00"></div>`}
+  if(act==="fastnat"){sheet=`<div class="sheet"><div class="sq">1. Vem väntar ni på?</div><div class="seg big" id="wOn">${[["kund","Kunden"],...TEAM.filter(p=>p!==me).map(p=>[p,p]),["annat","Annat"]].map(([k,n])=>`<button data-w="${k}">${n}</button>`).join("")}</div>
+    <div id="wS2" hidden><div class="sq" style="margin-top:14px">2. Vad väntar ni på?</div><input id="wWhat" placeholder="T.ex. godkännande av manus"><div class="sq" style="margin-top:14px">3. När ska ni följa upp?</div><div id="wFbox">${dateBtn("wfd","","Välj datum")}</div><button class="btn wide" id="wSet" style="margin-top:14px">Spara</button></div></div>`}
+  if(act==="klar"){sheet=`<div class="sheet"><div class="sq">Hur löstes uppgiften?</div><textarea id="kN" rows="3" placeholder="T.ex. Ringde Emma, onboarding bokad tor 3/12 kl. 10"></textarea><button class="btn wide" id="kS" style="margin-top:12px">Avsluta uppgiften</button></div>`}
+  if(act==="kommentera"){sheet=`<div class="sheet"><div class="sq">Skriv en kommentar eller fråga</div><textarea id="fM" rows="3" placeholder="T.ex. Har kunden svarat om tiden?"></textarea><div class="sq" style="margin-top:12px">Tagga en kollega <span class="opt">valfritt – blir en fråga i Väntar på</span></div><div class="seg">${TEAM.filter(p=>p!==me).map(p=>`<button class="${tagSel.has(p)?"on":""}" data-tag="${p}">${p}</button>`).join("")}</div><button class="btn wide" id="fS" style="margin-top:14px">Skicka</button></div>`}
+  T.innerHTML=`<div class="th-h"><div><b>Uppgift</b><small>${esc(PL[t.prio])}</small></div><button class="x" id="tX">Stäng</button></div>
+  <div class="th-b">
+    <div class="hcard"><div class="kd2">${esc(t.client)}</div><div class="vd2">${esc(t.title||"Vad ska göras?")}</div>
+      <div class="kv"><span>När</span><b class="${late(t)?"lt":""}">${esc(whenTxt(t))}</b></div>
+      <div class="kv"><span>Vem</span><b>${esc(whoTxt(t))}</b></div></div>
+    ${w.on?`<div class="status wt"><div><b>Väntar på ${esc(waitLabel(t))}</b>${w.what&&w.on!=="annat"?` – ${esc(w.what)}`:""}<div class="sm">${fol(t)?(fol(t)<=TODAY?"Följ upp idag":"Följ upp "+folTxt(fol(t))):""} · sedan ${daysSince(w.since)===0?"idag":daysSince(w.since)+" d"}</div></div><button class="btn" id="wDone">Svar mottaget</button></div>`:""}
+    ${asked(t).length?`<div class="status q"><b>Fråga till ${esc(asked(t).join(", "))}</b><div class="sm">Besvaras i kommentarerna nedan</div></div>`:""}
+    <div><div class="lbl">HUR · ${d} AV ${it.length} KLARA</div>${it.map(i=>itemHtml(t,i)).join("")}<label class="addp" style="display:block"><input id="fN" placeholder="+ Lägg till punkt"></label></div>
+    <div class="abar">${A("flytta","Flytta","cal")}${A("fastnat","Fastnat","wait")}${A("kommentera","Kommentera","chat")}${A("klar","Klar","check").replace('class="ab','class="ab done')}</div>
+    ${sheet}
+    ${com.length?`<div><div class="lbl">KOMMENTARER · ${com.length}</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(l.text)}</div></div></div>`).join("")}</div></div>`:""}
+    <details class="more"><summary>Ändra uppgift, prio och ansvariga</summary>
+      <div class="mg2"><div class="sq">Kund</div><input id="fC" value="${esc(t.client)}"></div>
+      <div class="mg2"><div class="sq">Vad ska göras</div><input id="fT" value="${esc(t.title)}"></div>
+      <div class="mg2"><div class="sq">Prio</div><div class="seg">${[1,2,3].map(p=>`<button class="${t.prio===p?"on":""}" data-pr="${p}">${PL[p]}</button>`).join("")}</div></div>
+      <div class="mg2"><div class="sq">Ansvariga</div><div class="seg">${TEAM.map(p=>`<button class="${t.who.includes(p)?"on":""}" data-ow="${p}">${p}</button>`).join("")}</div></div>
+      <div class="mg2"><div class="sq">Bakgrund <span class="opt">valfritt</span></div><textarea id="fX" rows="3" placeholder="Länkar, detaljer…">${esc(t.desc||"")}</textarea></div>
+      ${it.length?`<div class="mg2"><div class="sq">Ta bort punkter</div>${it.map(i=>`<div class="rmrow"><span>${esc(i.text)}</span><button class="rm" data-dl="${esc(i.k)}" aria-label="Ta bort punkt">✕</button></div>`).join("")}</div>`:""}
+      <div class="mg2"><button class="danger" id="fDel">Ta bort hela uppgiften</button><span id="fDelQ" hidden> <button class="danger" id="fDelY">Ja, ta bort</button></span></div>
+    </details>
+    ${hist.length?`<details class="more"><summary>Logg · ${hist.length} händelser</summary>${hist.map(l=>`<div class="hist"><b>${esc(l.by||"")}</b> ${esc(l.text)} <span>· ${esc(stamp(l.at))}</span></div>`).join("")}</details>`:""}
+  </div>`;
+  T.querySelectorAll("input,textarea").forEach(el=>{el.addEventListener("input",()=>{dirty=true});el.addEventListener("blur",()=>setTimeout(()=>{dirty=false},60))});
+  $("tX").onclick=closeThread;
+  T.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{act=act===b.dataset.act?"":b.dataset.act;tagSel=new Set();renderThread()});
+  if($("kS"))$("kS").onclick=()=>{if(!needMe())return;const note=$("kN").value.trim();const patch={};it.filter(i=>!i.done).forEach(i=>{patch[i.k]={done:true,doneBy:me,doneAt:new Date().toISOString()}});act="";dirty=false;upd(t,{items:patch,done:true,doneAt:new Date().toISOString(),doneBy:me,doneNote:note},"markerade uppgiften klar"+(note?" – "+note:""));toast("Uppgiften är klar",()=>{const back={};Object.keys(patch).forEach(k=>back[k]={done:false});upd(t,{items:back,done:false},"ångrade: klar")})};
+  bindItems(T);
+  $("fN").onkeydown=e=>{if(e.key!=="Enter"||!e.target.value.trim())return;const v=e.target.value.trim();e.target.value="";dirty=false;addItem(t,v)};
+  // flytta
+  T.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{const prev=t.due||"";act="";moveTo(t,b.dataset.mv);toast(b.dataset.mv?"Flyttad till "+dl(b.dataset.mv):"Datum borttaget",()=>moveTo(t,prev))});
+  if($("mvOther"))$("mvOther").onclick=()=>{const d2=$("mvDate");d2.hidden=false;try{d2.showPicker()}catch(e){d2.focus()}};
+  if($("mvDate"))$("mvDate").onchange=e=>{const prev=t.due||"";act="";moveTo(t,e.target.value);toast("Flyttad till "+dl(e.target.value),()=>moveTo(t,prev))};
+  if($("mvTime"))$("mvTime").onchange=e=>upd(t,{dueText:e.target.value.trim()},"ändrade klockslag: "+(e.target.value.trim()||"inget"));
+  // fastnat
+  let wOn="",wF="";
+  T.querySelectorAll("#wOn [data-w]").forEach(b=>b.onclick=()=>{wOn=b.dataset.w;$("wS2").hidden=false;T.querySelectorAll("#wOn button").forEach(x=>x.classList.toggle("on",x===b))});
+  const wireW=()=>wireDate($("wFbox"),".wfd",v=>{wF=v;$("wFbox").innerHTML=dateBtn("wfd",v,"Välj datum");wireW()});wireW();
+  if($("wSet"))$("wSet").onclick=()=>{if(!wF){say("Välj när ni ska följa upp.");return}const what=$("wWhat").value.trim();dirty=false;act="";upd(t,{wait:{on:wOn,what,since:new Date().toISOString(),by:me,follow:wF}},"markerade väntar på "+(wOn==="annat"?what||"annat":wOn)+(what&&wOn!=="annat"?": "+what:"")+" · följ upp "+dl(wF));toast("Följ upp hamnar i to do-listan "+dlong(wF).toLowerCase())};
+  if($("wDone"))$("wDone").onclick=()=>{upd(t,{wait:{on:"",what:"",since:"",by:"",follow:""}},"fick svar – inte längre fastnat");toast("Bra! Uppgiften är tillbaka i listan")};
+  // kommentera
+  T.querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>{const p=b.dataset.tag;tagSel.has(p)?tagSel.delete(p):tagSel.add(p);b.classList.toggle("on")});
+  if($("fS"))$("fS").onclick=async()=>{if(!needMe())return;let text=$("fM").value.trim();if(!text)return;const tg=new Set(tagSel);(text.match(new RegExp("@("+TEAM.join("|")+")","g"))||[]).forEach(m=>tg.add(m.slice(1)));tg.delete(me);
+    const pre=[...tg].filter(n=>!text.includes("@"+n)).map(n=>"@"+n).join(" ");if(pre)text=pre+" "+text;const asks={};tg.forEach(n=>asks[n]=me);if((t.asks||{})[me])asks[me]=null;
+    $("fM").value="";dirty=false;tagSel=new Set();act="";try{await log(t.id,text,"comment",{mentions:[...tg]});if(Object.keys(asks).length)await db.doc("uppg/"+t.id).update({asks});toast(tg.size?"Skickat – frågan syns i Väntar på":"Kommentar skickad");renderThread()}catch(e){say("Kunde inte skicka")}};
+  // mer
+  $("fC").onchange=e=>upd(t,{client:e.target.value.trim()},"ändrade kund till "+e.target.value.trim());
+  $("fT").onchange=e=>upd(t,{title:e.target.value.trim()},"ändrade vad: "+e.target.value.trim());
+  $("fX").onchange=e=>upd(t,{desc:e.target.value},"ändrade bakgrund");
+  T.querySelectorAll("[data-ow]").forEach(b=>b.onclick=()=>{const s=new Set(t.who);s.has(b.dataset.ow)?s.delete(b.dataset.ow):s.add(b.dataset.ow);const w2=TEAM.filter(p=>s.has(p));upd(t,{who:w2},"ändrade ansvariga: "+(w2.join(", ")||"ej tilldelad"))});
+  T.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>upd(t,{prio:+b.dataset.pr},"ändrade till "+PL[b.dataset.pr]));
+  T.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>upd(t,{items:{[b.dataset.dl]:null}},"tog bort punkt: "+t.items[b.dataset.dl].text));
+  $("fDel").onclick=()=>{$("fDelQ").hidden=false};
+  $("fDelY").onclick=async()=>{if(!needMe())return;try{await db.doc("uppg/"+t.id).delete();log("","tog bort uppgiften "+t.client);closeThread()}catch(e){say("Kunde inte ta bort")}};
+}
+function renderSummary(T,t){
+  const it=items(t),com=comments(t).slice().reverse();
+  const dup=/^(bockade av|anteckning på|öppnade igen|markerade uppgiften klar|följde upp)/;
+  const other=logs.filter(l=>l.ref===t.id&&l.type!=="comment"&&!dup.test(l.text||"")).slice().reverse();
+  const ws=it.map(i=>({i,...itemWho(t,i)}));
+  const lastW=ws.filter(x=>x.at).sort((a,b)=>b.at.localeCompare(a.at))[0]||{};
+  const by=t.doneBy||lastW.by||"",at=t.doneAt||lastW.at||"";
+  const solvers=[...new Set(ws.map(x=>x.by).filter(Boolean))];
+  const lateBy=isD(t.due)&&at?Math.round((new Date(at.slice(0,10)+"T12:00")-new Date(t.due+"T12:00"))/864e5):0;
+  T.innerHTML=`<div class="th-h"><div><b>Klar uppgift</b><small>Sammanfattning</small></div><button class="x" id="tX">Stäng</button></div>
+  <div class="th-b">
+    <div class="hcard"><div class="kd2">${esc(t.client)}</div><div class="vd2">${esc(t.title)}</div><div class="okline">✓ Klar</div>${t.doneNote?`<div class="tln" style="margin:-4px 0 12px">”${esc(t.doneNote)}”</div>`:""}
+      <div class="kv"><span>När</span><b>${at?esc(fullDate(at)):"–"}${isD(t.due)?`<small>${lateBy>0?`Deadline var ${dl(t.due)} · ${lateBy} ${lateBy===1?"dag":"dagar"} sen`:`Deadline ${dl(t.due)} · i tid`}</small>`:""}</b></div>
+      <div class="kv"><span>Av vem</span><b>${esc(solvers.join(" & ")||by||"–")}${t.who.length&&t.who.join()!==solvers.join()?`<small>Ansvariga: ${esc(t.who.join(" & "))}</small>`:""}</b></div></div>
+    ${t.desc?`<div><div class="lbl">BAKGRUND</div><div class="tx2">${esc(t.desc)}</div></div>`:""}
+    <div><div class="lbl">HUR DEN LÖSTES</div><ol class="tl">${ws.map(({i,by,at})=>{const key=t.id+"|"+i.k;return`<li><div class="tlt">${esc(i.text)}</div><div class="tlm">${by?esc(by):"Okänd"}${at?" · "+esc(fullDate(at)):""}</div>${i.note?`<div class="tln">”${esc(i.note)}”</div>`:""}${i.followDone?`<div class="tlm">Uppföljt av ${esc(i.followBy||"")}</div>`:""}${noteFor===key?'<div class="nf"'+(itemHtml(t,i).split('<div class="nf"')[1]||""):`<button class="lk" data-ne="${esc(key)}" style="margin:2px 0 0">${i.note?"Ändra":"+ Hur gjordes det?"}</button>`}</li>`}).join("")}</ol></div>
+    ${com.length?`<div><div class="lbl">KOMMENTARER · ${com.length}</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(l.text)}</div></div></div>`).join("")}</div></div>`:""}
+    ${other.length?`<details class="more"><summary>Övriga ändringar · ${other.length}</summary>${other.map(l=>`<div class="hist"><b>${esc(l.by||"")}</b> ${esc(l.text)} <span>· ${esc(stamp(l.at))}</span></div>`).join("")}</details>`:""}
+    <div class="foot"><button class="btn" id="fReopen">Öppna igen</button></div>
+  </div>`;
+  $("tX").onclick=closeThread;
+  $("fReopen").onclick=()=>{upd(t,{done:false},"öppnade uppgiften igen");toast("Uppgiften är öppnad igen")};
+  bindItems(T);
+}
+function newTask(o){const now=new Date().toISOString(),it={};(o.items||[]).forEach((x,i)=>{const s=typeof x==="string"?x:x&&x.text;if(s)it["i"+(i+1)]={text:s,done:false,order:i+1}});
+  return{client:o.client||"",title:o.title||"",prio:[1,2,3].includes(+o.prio)?+o.prio:2,who:(o.who||[]).filter(p=>TEAM.includes(p)),due:isD(o.due)?o.due:"",dueText:o.dueText||"",desc:o.desc||"",items:it,done:false,archived:false,asks:{},wait:{on:"",what:"",since:"",by:"",follow:""},order:o.order??Date.now(),created:now,createdBy:me,updated:now,updatedBy:me}}
+
+function showPanel(){const T=$("thread");T.hidden=false;T.classList.remove("idle");$("app").classList.remove("wide");return T}
+function openNew(){if(!needMe())return;mode="new";sel=null;renderMain();const T=showPanel();
+  T.innerHTML=`<div class="th-h"><div><b>Lägg till aktivitet</b><small>Hamnar direkt på valt datum</small></div><button class="x" id="tX">Stäng</button></div><div class="th-b">
+  <div><div class="lbl">VAD SKA GÖRAS</div><input id="nT" placeholder="t.ex. Mejla Arina om feedback"></div>
+  <div><div class="lbl">DATUM</div><div class="row2"><input type="date" id="nD" value="${TODAY}"><input id="nDT" placeholder="Valfritt: kl. 13.00" style="flex:1"></div></div>
+  <div><div class="lbl">VEM</div><div class="seg" id="nW">${TEAM.map(p=>`<button class="${p===me?"on":""}" data-w="${p}">${p}</button>`).join("")}</div></div>
+  <div><div class="lbl">KUND · VALFRITT</div><input id="nC" placeholder="t.ex. Lulu"></div>
+  <div><div class="lbl">ORDNING</div><div class="seg" id="nP">${[1,2,3].map(p=>`<button class="${p===2?"on":""}" data-p="${p}">${PL[p]}</button>`).join("")}</div></div>
+  <div class="foot"><button class="btn" id="nS">Lägg till</button></div></div>`;
+  $("tX").onclick=closeThread;setTimeout(()=>{try{$("nT").focus()}catch(e){}},0);
+  T.querySelectorAll("#nW [data-w]").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
+  T.querySelectorAll("#nP [data-p]").forEach(b=>b.onclick=()=>{T.querySelectorAll("#nP button").forEach(x=>x.classList.remove("on"));b.classList.add("on")});
+  $("nT").onkeydown=e=>{if(e.key==="Enter")$("nS").click()};
+  $("nS").onclick=async()=>{const v=$("nT").value.trim();if(!v){$("nT").focus();return}const due=isD($("nD").value)?$("nD").value:TODAY;
+    let who=[...T.querySelectorAll("#nW .on")].map(b=>b.dataset.w);if(!who.length)who=[me];
+    const t={...newTask({client:$("nC").value.trim()||"Övrigt",title:v,who,due,dueText:$("nDT").value.trim(),prio:+T.querySelector("#nP .on").dataset.p,items:[v]}),kind:"aktivitet"};
+    $("nS").disabled=true;
+    try{const r=await db.collection("uppg").add(t);log(r.id,"lade till aktivitet");closeThread();toast(due===TODAY?"Aktiviteten ligger på idag":"Aktiviteten ligger på "+dlong(due))}catch(e){$("nS").disabled=false;say("Kunde inte spara: "+(e.message||e.code))}};
+}
+
+/* ---------- morgonlista ---------- */
+let mStep=false,mReply="",mText="",mStatus="",scrollDraft=false,mSavedAt="",mTimer=null;
+try{const j=JSON.parse(localStorage.getItem("xft-skapa")||"null");if(j&&j.text){mText=j.text;mSavedAt=j.at||""}}catch(e){}
+const draftDoc=()=>db&&uid?db.collection("data/users/"+uid).doc("skapa"):null;
+function saveDraftText(v){mText=v;mSavedAt=new Date().toISOString();try{localStorage.setItem("xft-skapa",JSON.stringify({text:v,at:mSavedAt}))}catch(e){}
+  const el=$("mAuto");if(el)el.textContent=v?"Sparar utkast…":"";clearTimeout(mTimer);mTimer=setTimeout(async()=>{try{const d=draftDoc();if(d)await d.set({text:v,at:mSavedAt})}catch(e){}const el2=$("mAuto");if(el2)el2.textContent=v?"Utkast sparat "+stamp(mSavedAt):""},1200)}
+function clearDraftText(){mText="";mSavedAt="";try{localStorage.removeItem("xft-skapa")}catch(e){}try{const d=draftDoc();if(d)d.set({text:"",at:new Date().toISOString()})}catch(e){}}
+async function loadDraftText(){try{const d=draftDoc();if(!d)return;const snap=await d.get();const x=snap.exists?snap.data():null;if(x&&x.text&&(!mText||(x.at||"")>(mSavedAt||""))){mText=x.text;mSavedAt=x.at||"";try{localStorage.setItem("xft-skapa",JSON.stringify({text:mText,at:mSavedAt}))}catch(e){}if(view==="skapa")renderMain()}}catch(e){}}
+function openMorning(){if(!needMe()||!canCreate())return;view="skapa";mode="idle";sel=null;try{localStorage.setItem("xft-v5",view)}catch(e){}render()}
+function drawM(text,status){mText=text;mStatus=status||"";renderMain()}
+function buildPrompt(text){const existing=open().map(t=>({id:t.id,client:t.client,title:t.title,items:items(t).map(i=>i.text)}));
+  return `Du gör om en svensk produktionsbyrås (XFT) TO DO-lista till uppgifter. Dagens datum: ${TODAY} (${DAYL[TD.getDay()]}). "1/12" = dag/månad; välj år nära dagens datum. "idag" = ${TODAY}, "imorgon" = ${addD(TODAY,1)}.
+Teamet: ${TEAM.join(", ")}. "jag"/"mig" = ${me}. Bara dessa namn får stå i "who". Andra namn (filmare som Petrus, Kunta, Elias, Elsa, konsulter, kunder) får stå kvar i texten men aldrig i "who". "Koordination" eller ingen uttrycklig ansvarig = ["Natalie"]. Står det flera namn i rubriken (t.ex. "Jakob, Natalie & Kevin") gäller alla.
+
+VIKTIGAST – TAPPA ALDRIG NÅGOT:
+1. Varje punkt/rad som beskriver något att göra blir EXAKT en post i "items". Två punkter får aldrig slås ihop och ingen punkt får utelämnas. Frågor ("Hur säkerställer vi…?", "Hur många uppdrag…?") är också punkter.
+2. Behåll användarens egna ord i punkterna. Rätta bara stavning och skriv fullständig mening. Skriv aldrig om innehållet med egna ord och lägg aldrig till något som inte står.
+3. Förklarande text som inte är en handling (bakgrund, villkor, t.ex. "kvartalsfaktura", "Filminspelning: 18 januari 2027", "Elsa måste vara klar senast…") läggs ordagrant i "desc", inte i items.
+4. En uppgift = en kund (eller ett ärende utan kund, t.ex. en konsult – då client = ärendets namn, t.ex. "Andreas – konsult"). Förekommer samma kund i flera block (t.ex. en sammanfattning längre ner) slås blocken ihop till EN uppgift, men varje unik punkt behålls; identiska punkter tas bara med en gång.
+5. title = VAD: en kort konkret mening om vad som ska uppnås, gärna rubrikens/blockets egen formulering.
+
+NÄR: står det att samtliga uppgifter ska hanteras idag, eller hör blocket till dagens lista, är due = ${TODAY} för alla uppgifter, även om texten säger "denna vecka" eller "på ledningsmötet". Använd ett annat datum bara om uppgiften uttryckligen ska göras en annan dag. dueText = bara klockslag eller tillfälle ("kl. 13.00", "på ledningsmötet"). Datum i punkttexten (t.ex. "senast 4/12") står kvar i texten.
+PRIO beskriver i vilken ordning det ska göras: "hög prioritet" = 1 (gör först), "medel" = 2 (gör sedan), "lägre"/uppföljning = 3 (gör sist). Ledningsmöte och övrigt utan angiven prio = 1 om det ska beslutas idag, annars 2.
+Datum som återstår att bestämma med kund (utan att vara en punkt ovan) läggs i "spika" ("Kund – vad").
+
+Befintliga öppna uppgifter i verktyget: ${JSON.stringify(existing)}
+Gäller en uppgift samma kund och ärende som en befintlig: sätt "dup" till dess id. Lista ändå ALLA punkter från listan för den uppgiften (verktyget sorterar själv bort de som redan finns). Annars "dup" tom.
+
+Svara ENDAST med giltig JSON i ett kodblock, ingen annan text: {"tasks":[{"dup":"","client":"","title":"","prio":1,"who":[],"due":"YYYY-MM-DD","dueText":"","desc":"","items":[""]}],"spika":[""]}
+
+Listan:
+${text}`}
+async function copyText(s){try{await navigator.clipboard.writeText(s);return true}catch(e){const ta=document.createElement("textarea");ta.value=s;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}ta.remove();return ok}}
+async function parse(){const text=$("mT").value.trim();if(!text){$("mT").focus();return}mText=text;
+  const ok=await copyText(buildPrompt(text));
+  if(!ok){mStatus="Kunde inte kopiera. Försök igen.";renderMain();return}
+  try{window.open("https://claude.ai/new","_blank","noopener")}catch(e){}
+  mStep=true;mStatus="Kopierat. Klistra in i Claude och skicka.";draft=null;renderMain();setTimeout(()=>{try{$("mR").focus();$("mR").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},0)}
+function readReply(){const raw=($("mR")?$("mR").value:mReply).trim();mReply=raw;if(!raw){$("mR")&&$("mR").focus();return}
+  let r=null;const f=raw.match(/```(?:json)?\s*([\s\S]*?)```/);const s=f?f[1]:raw;const a=s.indexOf("{"),b=s.lastIndexOf("}");
+  try{r=JSON.parse(s.slice(a,b+1))}catch(e){mStatus="Svaret gick inte att läsa. Kopiera hela svaret från Claude, inklusive klamrarna { }.";renderMain();return}
+  if(!r||!Array.isArray(r.tasks)){mStatus="Svaret innehöll inga uppgifter. Kontrollera att du kopierade hela svaret.";renderMain();return}
+  const text=mText;
+    draft={tasks:(r.tasks||[]).filter(t=>t&&t.client).map(t=>{const dupT=tasks.find(x=>x.id===t.dup&&!x.archived&&!x.done)||null;const known=dupT?items(dupT):[];const norm=s=>String(s||"").trim().toLowerCase().replace(/[.\s]+$/,"");
+      const pts=(t.items||[]).filter(Boolean).map(s=>{const ex=known.find(k=>norm(k.text)===norm(s));return{text:String(s),keep:true,ex:ex||null}});
+      return{...t,prio:[1,2,3].includes(+t.prio)?+t.prio:2,who:(t.who||[]).filter(p=>TEAM.includes(p)),keep:true,dupT,pts}}),spika:(r.spika||[]).filter(Boolean).map(x=>({text:String(x),keep:true}))};
+    mStatus="";scrollDraft=true;drawM(text,"")}
+function drawDraft(){
+  const D=draft,ks=D.tasks.filter(t=>t.keep),pts=ks.reduce((a,t)=>a+t.pts.filter(p=>p.keep).length,0),newPts=ks.reduce((a,t)=>a+t.pts.filter(p=>p.keep&&!p.ex).length,0);
+  const nUp=ks.filter(t=>t.dupT).length;
+  const order=D.tasks.map((t,i)=>({t,i})).sort((a,b)=>a.t.prio-b.t.prio);
+  $("mO").innerHTML=`<section class="panel sec dr"><div class="drbig"><b>${pts}</b><div><span>TO DO</span><small>fördelade på ${ks.length} kunder${nUp?` · ${pts-newPts} fanns redan och läggs på idag`:""}${D.spika.filter(s=>s.keep).length?` · ${D.spika.filter(s=>s.keep).length} datum att spika`:""}</small></div></div>
+  <p class="drhelp">Kontrollera att allt kom med. Ta bort det som inte ska vara med – inget är markerat som klart.</p>
+  ${[1,2,3].map(p=>{const g=order.filter(x=>x.t.prio===p);return g.length?`<div class="sh big" style="margin:18px 0 8px">${PL[p].toUpperCase()}<span class="ct">${g.reduce((a,x)=>a+(x.t.keep?x.t.pts.filter(q=>q.keep).length:0),0)} TO DO</span></div>${g.map(({t,i})=>`<div class="drc${t.keep?"":" off"}"><div class="drh2"><div class="drt"><span class="kd">${esc(t.client)}${t.dupT?' <span class="tag">finns redan – uppdateras</span>':""}</span><span class="vd">${esc(t.title||"")}</span></div><div class="drw"><b>${esc(t.due===TODAY?"Idag":isD(t.due)?dlong(t.due):"Inget datum")}${t.dueText?" · "+esc(t.dueText):""}</b><span>${esc(t.who.join(" & ")||"Natalie")}</span></div></div>
+    ${t.desc?`<div class="drd">${esc(t.desc)}</div>`:""}
+    ${t.keep?`<ol class="drp">${t.pts.map((pt,j)=>`<li class="${pt.keep?"":"off"}${pt.ex?" ex":""}"><span>${esc(pt.text)}${pt.ex?` <em>${pt.ex.done?"fanns – läggs på idag":"finns redan"}</em>`:""}</span><button class="rmb" data-pt="${i}|${j}">${pt.keep?"Ta bort":"Ångra"}</button></li>`).join("")||`<li class="off"><span>Inga punkter</span></li>`}</ol>`:""}
+    <div class="drx"><button class="rmb" data-k="${i}">${t.keep?"Ta inte med "+esc(t.client):"Ta med "+esc(t.client)+" igen"}</button></div></div>`).join("")}`:""}).join("")}
+  ${D.spika.length?`<div class="sh big" style="margin:18px 0 8px">DATUM ATT SPIKA<span class="ct">${D.spika.filter(s=>s.keep).length}</span></div><ol class="drp" style="margin-left:0">${D.spika.map((s,j)=>`<li class="${s.keep?"":"off"}"><span>${esc(s.text)}</span><button class="rmb" data-sp="${j}">${s.keep?"Ta bort":"Ångra"}</button></li>`).join("")}</ol>`:""}
+  <div class="drfoot"><button class="btn g" id="mBack">Ändra texten</button><button class="btn" id="mSave">Spara ${pts} TO DO</button></div></section>`;
+  const M=$("mO");
+  M.querySelectorAll("[data-k]").forEach(c=>c.onclick=()=>{D.tasks[c.dataset.k].keep=!D.tasks[c.dataset.k].keep;drawDraft()});
+  M.querySelectorAll("[data-pt]").forEach(c=>c.onclick=()=>{const[i,j]=c.dataset.pt.split("|");D.tasks[i].pts[j].keep=!D.tasks[i].pts[j].keep;drawDraft()});
+  M.querySelectorAll("[data-sp]").forEach(c=>c.onclick=()=>{D.spika[c.dataset.sp].keep=!D.spika[c.dataset.sp].keep;drawDraft()});
+  $("mBack").onclick=()=>{draft=null;mStep=true;renderMain();setTimeout(()=>{try{$("mT").focus()}catch(e){}},0)};
+  $("mSave").onclick=async()=>{$("mSave").disabled=true;$("mSave").textContent="Sparar…";
+    try{let i=0;const base=Date.now();
+      for(const t of D.tasks.filter(t=>t.keep)){const keepPts=t.pts.filter(p=>p.keep);
+        if(t.dupT){const ex=t.dupT,it=items(ex);let ord=it.length?Math.max(...it.map(x=>x.order||0)):0;const upd2={};
+          keepPts.filter(p=>!p.ex).forEach(p=>{upd2["i"+Date.now().toString(36)+(++ord)]={text:p.text,done:false,order:ord}});
+          if(t.due===TODAY)keepPts.filter(p=>p.ex).forEach(p=>{const x=p.ex;if(pendF(x))upd2[x.k]={follow:TODAY};else if(x.done)upd2[x.k]={done:false}});
+          const data={items:upd2,prio:t.prio,title:t.title||ex.title};if(t.who.length)data.who=t.who;if(t.desc&&t.desc!==ex.desc)data.desc=ex.desc?ex.desc+"\n"+t.desc:t.desc;if(isD(t.due)&&t.due!==ex.due)data.due=t.due;if(t.dueText)data.dueText=t.dueText;if(Object.keys(upd2).length)data.done=false;
+          await db.doc("uppg/"+ex.id).update({...data,updated:new Date().toISOString(),updatedBy:me});
+          if(data.due)log(ex.id,"flyttade till "+dl(data.due)+" (dagens TO DO)","move",{from:ex.due||"",to:data.due});
+          log(ex.id,"uppdaterad från dagens TO DO"+(Object.keys(upd2).length?` · ${Object.keys(upd2).length} punkter`:""))}
+        else{const r=await db.collection("uppg").add(newTask({...t,who:t.who.length?t.who:["Natalie"],items:keepPts.map(p=>p.text),order:base+i++}));log(r.id,"skapad från dagens TO DO")}}
+      for(const s of D.spika.filter(s=>s.keep))await db.collection("spika").add({text:s.text,done:false,order:spika.length+1});
+      log("","skapade dagens TO DO "+dl(TODAY));clearDraftText();mStatus="";draft=null;view="idag";render();toast("Dagens TO DO är skapad – "+pts+" TO DO")}catch(e){say("Allt sparades inte: "+(e.message||e.code));$("mSave").disabled=false}}}
+/* ---------- auto roll-over ---------- */
+const rolledIds=new Set();
+function rollOver(){if(!db)return;const target=workday(TODAY);
+  live().filter(t=>!t.done&&isD(t.due)&&t.due<TODAY&&!waiting(t)&&!followOnly(t)&&!rolledIds.has(t.id+target)).forEach(async t=>{rolledIds.add(t.id+target);
+    try{await db.doc("uppg/"+t.id).update({due:target,firstDue:t.firstDue||t.due,updated:new Date().toISOString(),updatedBy:"Automatiskt"});
+      await db.collection("log").add({ref:t.id,type:"move",text:"flyttades automatiskt till "+dl(target)+" (inte klar "+dl(t.due)+")",by:"Automatiskt",at:new Date().toISOString(),refTitle:t.client,from:t.due,to:target})}catch(e){}})}
+/* ---------- boot ---------- */
+function render(){renderSide();$("thread").hidden=(view==="team"||view==="skapa")&&mode==="idle";const a=document.activeElement;const typingMain=a&&$("main").contains(a)&&a.value;if(!typingMain)renderMain();if(!dirty&&mode!=="new"&&mode!=="morning")renderThread()}
+render();
+setInterval(()=>{if(iso(new Date())!==TODAY){setDay();rollOver();render()}},60000);
+const timer=setTimeout(()=>{if(!db&&SB)$("main").innerHTML=`<div class="bar">Listan laddas inte. Kontrollera internetanslutningen och ladda om sidan.</div>`},15000);
+function makeDb(){
+  const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(15)),x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");
+  const L=new Map(),T=new Map();
+  const listen=(c,f)=>{if(!L.has(c))L.set(c,new Set());L.get(c).add(f)};
+  const bump=c=>{clearTimeout(T.get(c));T.set(c,setTimeout(()=>(L.get(c)||[]).forEach(f=>f()),120))};
+  const fetchCol=async(c,o)=>{const{data,error}=await SB.from("docs").select("id,data").eq("col",c).order("updated_at",{ascending:false}).limit(o.limit||1000);if(error)throw error;
+    const docs=(data||[]).map(x=>({id:x.id,_d:x.data||{},data(){return this._d}}));
+    if(o.order){const[f,d]=o.order;docs.sort((a,b)=>{const x=a._d[f]??"",y=b._d[f]??"";return(x<y?-1:x>y?1:0)*(d==="desc"?-1:1)})}return{docs}};
+  const ref=(c,id)=>({
+    async update(p){const{error}=await SB.rpc("doc_update",{p_col:c,p_id:id,p_patch:p});if(error)throw error;bump(c)},
+    async set(d){const{error}=await SB.rpc("doc_set",{p_col:c,p_id:id,p_data:d});if(error)throw error;bump(c)},
+    async delete(){const{error}=await SB.from("docs").delete().eq("col",c).eq("id",id);if(error)throw error;bump(c)},
+    async get(){const{data,error}=await SB.from("docs").select("data").eq("col",c).eq("id",id).maybeSingle();if(error)throw error;return{exists:!!data,data:()=>data?data.data:undefined}}});
+  const q=(c,o={})=>({limit:n=>q(c,{...o,limit:n}),orderBy:(f,d)=>q(c,{...o,order:[f,d||"asc"]}),doc:id=>ref(c,id),
+    async add(d){const id=rid();await ref(c,id).set(d);return{id}},
+    onSnapshot(cb,err){const run=async()=>{try{cb(await fetchCol(c,o))}catch(e){err&&err(e)}};listen(c,run);run();return()=>L.get(c).delete(run)}});
+  SB.channel("docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const c=(p.new&&p.new.col)||(p.old&&p.old.col);if(c)bump(c);else L.forEach((s,k)=>bump(k))}).subscribe();
+  const all=()=>L.forEach((s,k)=>bump(k));setInterval(all,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)all()});
+  return{collection:c=>q(c),doc:p=>{const i=p.lastIndexOf("/");return ref(p.slice(0,i),p.slice(i+1))}};
+}
+function showLogin(err){clearTimeout(timer);const el=document.createElement("div");el.className="login";
+  el.innerHTML=`<form id="lf"><h1>XFT Att göra</h1><p>Logga in med din jobbmejl.</p><div><div class="lbl">E-POST</div><input id="lE" type="email" autocomplete="username" required></div><div><div class="lbl">LÖSENORD</div><input id="lP" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="lB">Logga in</button><div class="err" id="lX">${esc(err||"")}</div></form>`;
+  document.body.appendChild(el);$("app").style.visibility="hidden";
+  $("lf").onsubmit=async e=>{e.preventDefault();$("lB").disabled=true;$("lX").textContent="";
+    const{error}=await SB.auth.signInWithPassword({email:$("lE").value.trim(),password:$("lP").value});
+    if(error){$("lB").disabled=false;$("lX").textContent="Fel e-post eller lösenord.";return}location.reload()}}
+const SB=(window.XFT_CONFIG&&XFT_CONFIG.url&&window.supabase)?supabase.createClient(XFT_CONFIG.url,XFT_CONFIG.key,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+(async()=>{
+  if(!SB){clearTimeout(timer);$("main").innerHTML=`<div class="bar">Sidan är inte kopplad till databasen än. Fyll i config.js.</div>`;return}
+  const{data:{session}}=await SB.auth.getSession();
+  if(!session)return showLogin();
+  uid=session.user.id;const email=(session.user.email||"").toLowerCase();
+  const{data:team,error:te}=await SB.from("team").select("email,name");
+  const hit=(team||[]).find(r=>(r.email||"").toLowerCase()===email);
+  if(te||!hit){await SB.auth.signOut();return showLogin("Kontot "+email+" är inte tillagt i teamet.")}
+  me=hit.name;locked=true;try{localStorage.setItem("xft-me",me)}catch(e){}
+  db=makeDb();render();
+  loadDraftText();
+  const sub=(n,fn)=>db.collection(n).limit(1000).onSnapshot(s=>{clearTimeout(timer);fn(s.docs.map(x=>({id:x.id,...(x.data()||{})})));render()},e=>say("Kunde inte läsa listan: "+(e.message||e.code)));
+  sub("uppg",x=>{tasks=x.map(t=>({...t,prio:[1,2,3].includes(+t.prio)?+t.prio:2,who:(Array.isArray(t.who)?t.who:[]).filter(p=>TEAM.includes(p)),client:t.client||"",title:t.title||""}));rollOver()});
+  sub("spika",x=>{spika=x});
+  db.collection("log").orderBy("at","desc").limit(1000).onSnapshot(s=>{logs=s.docs.map(x=>({id:x.id,...(x.data()||{})}));render()},e=>{});
+})();
+}
+</script>
+</body>
+</html>
