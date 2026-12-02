@@ -70,6 +70,9 @@ revoke all on function public.doc_set(text, text, jsonb) from anon;
 grant execute on function public.doc_update(text, text, jsonb) to authenticated;
 grant execute on function public.doc_set(text, text, jsonb) to authenticated;
 grant execute on function public.is_member() to authenticated;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+grant select on public.team to authenticated;
 
 -- 4. Behörighet: bara de fyra i teamet kan läsa och ändra
 alter table public.team enable row level security;
