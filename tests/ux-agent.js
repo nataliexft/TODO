@@ -89,7 +89,7 @@ async function audit(page, where) {
       const clip = (e, r) => { if (!(M && M.contains(e))) return r; return { left: Math.max(r.left, MR.left), right: Math.min(r.right, MR.right), top: Math.max(r.top, MR.top), bottom: Math.min(r.bottom, MR.bottom) } };
       const r = clip(a, a.getBoundingClientRect()), q = clip(b, b.getBoundingClientRect());
       const ox = Math.min(r.right, q.right) - Math.max(r.left, q.left), oy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
-      const layer = e => e.closest("#thread .th-h") ? 5 : e.closest("#thread .foot") ? 6 : e.closest("#thread") ? 1 : e.closest("#menu") ? 2 : e.closest(".toast") ? 3 : e.closest(".top") ? 4 : 0;
+      const layer = e => e.closest("#thread .th-h") ? 5 : e.closest("#thread .foot") ? 6 : e.closest("#thread") ? 1 : e.closest("#menu") ? 2 : e.closest(".toast") ? 3 : e.closest(".top") ? 4 : e.closest("#btabs") ? 7 : 0;
       if (layer(a) !== layer(b)) continue;
       if (ox > 4 && oy > 4) add("Överlapp", `"${label(a)}" ligger över "${label(b)}"`);
     }
@@ -132,7 +132,7 @@ async function audit(page, where) {
     // aviseringen får inte täcka knappar, fält eller det man arbetar med
     const tst = document.getElementById("toast");
     if (tst && !tst.hidden && tst.offsetParent) { const tr = tst.getBoundingClientRect();
-      [...document.querySelectorAll("#main button,#main input,#main select,#main textarea,#thread button,#thread input,#thread select,#thread textarea,.top button,label.chip,.datebtn,.datefld")].filter(e => vis(e) && !tst.contains(e)).forEach(e => { const r = e.getBoundingClientRect(); const ox = Math.min(r.right, tr.right) - Math.max(r.left, tr.left), oy = Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top); if (ox > 4 && oy > 4) add("Aviseringen täcker", `"${label(e)}"`) }); }
+      [...document.querySelectorAll("#main button,#main input,#main select,#main textarea,#thread button,#thread input,#thread select,#thread textarea,.top button,#btabs button,label.chip,.datebtn,.datefld")].filter(e => vis(e) && !tst.contains(e)).forEach(e => { const r = e.getBoundingClientRect(); const ox = Math.min(r.right, tr.right) - Math.max(r.left, tr.left), oy = Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top); if (ox > 4 && oy > 4) add("Aviseringen täcker", `"${label(e)}"`) }); }
     // för många val på en gång
     const th = document.getElementById("thread");
     if (th && vis(th)) { const n = [...th.querySelectorAll("button,select,input,textarea,a")].filter(e => vis(e) && !covered(e)).length; if (n > 34) add("För många val", `Panelen visar ${n} knappar och fält samtidigt`) }
@@ -147,10 +147,11 @@ async function audit(page, where) {
         const r = e.getBoundingClientRect(); if (r.height < 40 || (r.width < 40 && !e.matches("a"))) add("För liten tumyta", `${Math.round(r.width)}×${Math.round(r.height)}px: "${label(e)}"`) });
     }
     // ---- Agent 3: var är jag ----
-    const tabsOn = [...document.querySelectorAll(".top .tab.on")].filter(vis);
+    const tabsOn = [...document.querySelectorAll(".top .tab.on,#btabs .tab.on")].filter(vis);
     const appOn = document.getElementById("main") && vis(document.getElementById("main")) && !document.getElementById("lf");
-    if (appOn && document.querySelector(".top .tabs")) {
-      const v = document.querySelector(".top .tab.on");
+    if (appOn && innerWidth <= 760 && !document.getElementById("thread").contains(document.activeElement)) { const bt = document.getElementById("btabs"); if (!bt || !vis(bt)) add("Menyn utom tumavstånd", "På mobilen ligger flikarna inte i menyraden längst ner"); else { const r = bt.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.top < innerHeight * 0.75) add("Menyn utom tumavstånd", "Menyraden längst ner syns inte helt") } }
+    if (appOn && document.querySelector(".top .tabs,#btabs .tab")) {
+      const v = [...document.querySelectorAll(".top .tab.on,#btabs .tab.on")].find(vis);
       if (!v && !document.querySelector(".skapa")) add("Var är jag", "Ingen flik är markerad, man ser inte var man är");
       if (v && v.getAttribute("aria-current") !== "page") add("Var är jag", `Fliken "${v.innerText.trim()}" är inte märkt som aktuell sida för skärmläsare`);
       const top = document.querySelector(".top"); if (top) { const tr = top.getBoundingClientRect(); if (tr.bottom <= 0 || tr.top < -2) add("Menyn försvinner", "Sidhuvudet med menyn syns inte längre") }
@@ -165,6 +166,7 @@ async function audit(page, where) {
       if (/\b1 (punkter|uppgifter|dagar|gånger|kommentarer|filmer)\b/.test(t) || /\b([02-9]|\d{2,}) (punkt|uppgift|dag|gång|kommentar)\b(?! (klar|kvar))/.test(t)) add("Böjning", `"${t.trim().slice(0, 70)}"`);
       if (/\b[A-ZÅÄÖ][a-zåäö]+ss (uppgifter|dag|uppgift)\b/.test(t)) add("Böjning", `Fel genitiv: "${t.trim().slice(0, 60)}"`);
       if (/\bi morgon\b/i.test(t)) add("Särskrivning", `"i morgon" ska vara "imorgon": "${t.trim().slice(0, 60)}"`);
+      if (/\bi kväll\b/i.test(t)) add("Särskrivning", `"i kväll" ska vara "ikväll": "${t.trim().slice(0, 60)}"`);
       if (/\S {2,}\S/.test(t.trim())) add("Dubbla mellanslag", `"${t.trim().slice(0, 60)}"`);
     });
     return out;
@@ -236,7 +238,7 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "lägg till aktivitet öppen", async p => { await p.click("#bNew") });
   await page.keyboard.press("Escape");
   await step(ctx, "lägg till kvällsaktivitet", async p => { await p.click("#bNew"); await p.fill("#nT", "Förbered frågor till ledningsmötet"); await p.click("#nS2 [data-s='kvall']"); await p.click("#nS") });
-  expect((await page.locator(".secl", { hasText: "I kväll" }).count()) === 1, ctx, "kvällsaktivitet", "Rubriken I kväll saknas");
+  expect((await page.locator(".secl", { hasText: "Ikväll" }).count()) === 1, ctx, "kvällsaktivitet", "Rubriken Ikväll saknas");
   for (const v of ["team", "veckor", "historik"]) await step(ctx, "vy " + v, async p => { await p.click(`[data-v="${v}"]`) });
   await step(ctx, "klar uppgift i historik", async p => { await p.click(".hrow"); await p.waitForSelector("#thread .okline", { timeout: 2000 }) });
   await step(ctx, "skriv hur på klar punkt", async p => { const l = p.locator("#thread [data-ne]").first(); if (!(await l.count())) return; await l.click(); if (!(await p.locator("#thread .nf:visible").count())) throw new Error("Rutan för att skriva hur visas inte") });
@@ -444,7 +446,7 @@ async function runReal(browser, view, theme) {
 const ROLL = {
   "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val"],
   "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format"],
-  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner"],
+  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd"],
   "4 · Mobila ytor och menystruktur": ["För liten klickyta", "För liten tumyta", "Knapp utan namn", "Fält utan rubrik"],
   "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag"],
   "6 · Tillförlitlighet": ["Tillförlitlighet", "JavaScript-fel"],
