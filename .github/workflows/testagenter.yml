@@ -1,19 +1,28 @@
 name: Testagenter
 
+# Spärr: allt utvecklas på grenen "utveckling".
+# Testagenterna kör där, och först när alla är gröna flyttas ändringen till "main" (som Netlify publicerar).
+
 on:
   push:
+    branches: [utveckling, main]
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  anvandbarhet:
+  testagenter:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: tests
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,3 +36,15 @@ jobs:
           path: tests/out
       - if: always()
         run: cat out/rapport.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicera (flytta till main) när alla agenter är gröna
+        if: success() && github.ref == 'refs/heads/utveckling'
+        working-directory: .
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            git push origin HEAD:main
+            echo "Alla agenter gröna – ändringen är publicerad." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "main har ändringar som saknas i utveckling – slå ihop först." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

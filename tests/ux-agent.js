@@ -88,7 +88,7 @@ async function audit(page, where) {
       const clip = (e, r) => { if (!(M && M.contains(e))) return r; return { left: Math.max(r.left, MR.left), right: Math.min(r.right, MR.right), top: Math.max(r.top, MR.top), bottom: Math.min(r.bottom, MR.bottom) } };
       const r = clip(a, a.getBoundingClientRect()), q = clip(b, b.getBoundingClientRect());
       const ox = Math.min(r.right, q.right) - Math.max(r.left, q.left), oy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
-      const layer = e => e.closest("#thread") ? 1 : e.closest("#menu") ? 2 : e.closest(".toast") ? 3 : 0;
+      const layer = e => e.closest("#thread") ? 1 : e.closest("#menu") ? 2 : e.closest(".toast") ? 3 : e.closest(".top") ? 4 : 0;
       if (layer(a) !== layer(b)) continue;
       if (ox > 4 && oy > 4) add("Överlapp", `"${label(a)}" ligger över "${label(b)}"`);
     }
@@ -140,6 +140,32 @@ async function audit(page, where) {
     for (let i = 1; i < cards.length; i++) { const a = cards[i - 1].getBoundingClientRect(), b = cards[i].getBoundingClientRect(); if (Math.abs(a.left - b.left) < 2 && b.top - a.bottom >= 0 && b.top - a.bottom < 5) add("För lite luft", `Kort ligger tätt: "${label(cards[i]).slice(0, 40)}"`) }
     const en = (document.body.innerText.match(/\b(Loading|Submit|Cancel|Save|Delete|Error)\b/g) || []);
     if (en.length) add("Engelska ord", en.join(", "));
+    // ---- Agent 4: mobila interaktionsytor ----
+    if (W < 600) {
+      [...document.querySelectorAll("button,a,label.chip,select,.datefld,.datebtn")].filter(e => vis(e) && !covered(e) && !e.closest(".desc,.tx2,.dnn,.wq")).forEach(e => {
+        const r = e.getBoundingClientRect(); if (r.height < 40 || (r.width < 40 && !e.matches("a"))) add("För liten tumyta", `${Math.round(r.width)}×${Math.round(r.height)}px: "${label(e)}"`) });
+    }
+    // ---- Agent 3: var är jag ----
+    const tabsOn = [...document.querySelectorAll(".top .tab.on")].filter(vis);
+    const appOn = document.getElementById("main") && vis(document.getElementById("main")) && !document.getElementById("lf");
+    if (appOn && document.querySelector(".top .tabs")) {
+      const v = document.querySelector(".top .tab.on");
+      if (!v && !document.querySelector(".skapa")) add("Var är jag", "Ingen flik är markerad, man ser inte var man är");
+      if (v && v.getAttribute("aria-current") !== "page") add("Var är jag", `Fliken "${v.innerText.trim()}" är inte märkt som aktuell sida för skärmläsare`);
+      const top = document.querySelector(".top"); if (top) { const tr = top.getBoundingClientRect(); if (tr.bottom <= 0 || tr.top < -2) add("Menyn försvinner", "Sidhuvudet med menyn syns inte längre") }
+    }
+    // ---- Agent 2: visuell hierarki ----
+    document.querySelectorAll(".gcard,.thread .th-b > div,.hcard").forEach(c => { if (!vis(c)) return;
+      const prim = [...c.querySelectorAll("button")].filter(b => vis(b) && !b.closest(".ia .btns,.fbtn,.btns2,.delq") && /rgb\(255, 255, 255\)|rgb\(140, 29, 51\)/.test(getComputedStyle(b).backgroundColor) && getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)");
+      if (prim.length > 1) add("Flera huvudknappar", `${prim.length} lika framträdande knappar i samma kort: ${prim.map(b => '"' + b.innerText.trim() + '"').join(", ")}`) });
+    const h1s = [...document.querySelectorAll("#main h1")].filter(vis); if (h1s.length > 1) add("Flera huvudrubriker", `${h1s.length} rubriker på högsta nivån i samma vy`);
+    // ---- Agent 5: språk ----
+    texts.forEach(e => { const t = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ");
+      if (/\b1 (punkter|uppgifter|dagar|gånger|kommentarer|filmer)\b/.test(t) || /\b([02-9]|\d{2,}) (punkt|uppgift|dag|gång|kommentar)\b(?! (klar|kvar))/.test(t)) add("Böjning", `"${t.trim().slice(0, 70)}"`);
+      if (/\b[A-ZÅÄÖ][a-zåäö]+ss (uppgifter|dag|uppgift)\b/.test(t)) add("Böjning", `Fel genitiv: "${t.trim().slice(0, 60)}"`);
+      if (/\bi morgon\b/i.test(t)) add("Särskrivning", `"i morgon" ska vara "imorgon": "${t.trim().slice(0, 60)}"`);
+      if (/\S {2,}\S/.test(t.trim())) add("Dubbla mellanslag", `"${t.trim().slice(0, 60)}"`);
+    });
     return out;
   }, where);
 }
@@ -286,20 +312,159 @@ async function runFlows(browser, view, theme) {
 }
 async function p_open(ctx, id) { await ctx.page.evaluate(id => { const e = document.querySelector(`[data-open="${id}"],[data-pick$="${id}"] .v,[data-tid="${id}"] .v`); e && e.click() }, id); await ctx.page.waitForTimeout(400) }
 
+/* ---------- Agent 6: tillförlitlighet – inget får försvinna eller hamna mellan stolarna ---------- */
+const seedReal = require("./verklig-data.js");
+async function newCtx(browser, data, size) {
+  const context = await browser.newContext({ viewport: size || { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  await context.route("**/supabase-js@*/**", r => r.fulfill({ contentType: "application/javascript", body: MOCK }));
+  await context.route("**/config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.XFT_CONFIG={url:"https://test.supabase.co",key:"test"}' }));
+  await context.route("**/fonts.googleapis.com/**", r => r.abort()); await context.route("**/fonts.gstatic.com/**", r => r.abort());
+  await context.addInitScript(s => { if (!localStorage.mockdb) localStorage.mockdb = s }, JSON.stringify(data));
+  return context;
+}
+async function as(page, email) { await page.evaluate(e => sessionStorage.mocksess = JSON.stringify({ user: { id: "u-" + e, email: e } }), email); await page.reload(); await page.waitForTimeout(900) }
+async function runReliability(browser) {
+  const tag = "tillförlitlighet", fail = (t) => F.push({ regel: "Tillförlitlighet", text: t, where: tag });
+  const context = await newCtx(browser, seedReal(TODAY, add));
+  const N = await context.newPage(), K = await context.newPage(); const errs = [];
+  [N, K].forEach(p => p.on("pageerror", e => errs.push(e.message)));
+  await N.goto(base); await K.goto(base); await as(N, "natalie@test.se"); await as(K, "kevin@test.se");
+  const dbx = () => N.evaluate(() => JSON.parse(localStorage.mockdb).docs);
+  const tk = async id => ((await dbx()).find(x => x.id === id) || {}).data || {};
+  const waitFor = async (page, fn, arg, ms = 4000) => { try { await page.waitForFunction(fn, arg, { timeout: ms }); return true } catch (e) { return false } };
+  let st = "";
+  try {
+    // 1. Realtid: Natalie ger Kevin en uppgift, den syns hos Kevin utan att han laddar om
+    st = "1. Realtid: Natalie ger Kevin en uppgift, den syns ho";
+    await N.evaluate(() => document.querySelector('[data-v="veckor"]').click()); await N.waitForTimeout(300);
+    await N.evaluate(() => { const e = [...document.querySelectorAll("[data-open]")].find(x => /Boka uppstartsmöte/.test(x.innerText)); e && e.click() }); await N.waitForTimeout(400);
+    await N.selectOption("#fO", "Kevin"); await N.waitForTimeout(300);
+    if (!(await waitFor(K, () => { const c = document.querySelector("#main .cols2 > div:first-child"); return c && /Boka uppstartsmöte/.test(c.innerText) }))) fail("En uppgift som Natalie ger Kevin syns inte hos Kevin utan att han laddar om sidan");
+    // 2. Realtid åt andra hållet: Kevin bockar av en punkt, Natalie ser det
+    st = "2. Realtid åt andra hållet: Kevin bockar av en punkt,";
+    await K.evaluate(() => document.querySelector('[data-v="veckor"]').click()); await K.waitForTimeout(300);
+    await K.evaluate(() => { const e = [...document.querySelectorAll("[data-open]")].find(x => /Färgkorrigera/.test(x.innerText)); e && e.click() }); await K.waitForTimeout(400);
+    await K.click("#thread .rw:not(.d) [data-tk]"); await K.waitForTimeout(400);
+    const tid = await K.evaluate(() => document.querySelector("#thread .hcard").dataset.tid);
+    if (!Object.values((await tk(tid)).items || {}).some(i => i.done && i.doneBy === "Kevin")) fail("Kevins avbockning sparades inte");
+    // 3. Samtidiga ändringar på samma uppgift: båda ska finnas kvar
+    st = "3. Samtidiga ändringar på samma uppgift: båda ska fin";
+    await N.evaluate(() => document.querySelector('[data-v="veckor"]').click()); await N.waitForTimeout(300);
+    await N.evaluate(id => { const e = document.querySelector(`[data-open="${id}"]`); e && e.click() }, tid); await N.waitForTimeout(400);
+    await N.fill("#fT", "Färgkorrigera alla klipp och lägg in undertexter"); await N.press("#fT", "Enter"); await N.waitForTimeout(300);
+    await K.fill("#fN", "Exportera en version med bränd text"); await K.press("#fN", "Enter"); await K.waitForTimeout(400);
+    const t3 = await tk(tid);
+    if (t3.title !== "Färgkorrigera alla klipp och lägg in undertexter") fail("Natalies namnbyte försvann när Kevin ändrade samma uppgift samtidigt");
+    if (!Object.values(t3.items || {}).some(i => /bränd text/.test(i.text))) fail("Kevins nya punkt försvann när Natalie ändrade samma uppgift samtidigt");
+    if (!Object.values(t3.items || {}).some(i => i.done)) fail("Kevins avbockning försvann vid samtidig ändring");
+    // 4. Fråga mellan personer kommer fram
+    st = "4. Fråga mellan personer kommer fram";
+    await K.evaluate(() => document.querySelector('[data-v="start"]').click()); await K.waitForTimeout(300);
+    const asked = await K.evaluate(() => { const b = document.querySelector('.nowc [data-ia^="kommentera"]'); if (!b) return false; b.click(); return true });
+    if (asked) { await K.waitForTimeout(200); await K.fill("#iaC", "Kan du ringa kunden om parkeringen?"); const tg = K.locator("[data-iat='Natalie']"); if (await tg.count()) await tg.click(); await K.click("[data-ias^='kommentera']"); await K.waitForTimeout(500);
+      if (!(await waitFor(N, () => { const c = document.querySelector("#main .cols2 > div:first-child"); return c && /Kevin frågar/.test(c.innerText) && /parkeringen/.test(c.innerText) }))) fail("Kevins fråga till Natalie syns inte i Natalies dag") }
+    // 5. Ingenting mellan stolarna: varje öppen uppgift ska synas i Två veckor (Alla)
+    st = "5. Ingenting mellan stolarna: varje öppen uppgift ska";
+    await N.evaluate(() => { document.querySelector('[data-v="veckor"]').click() }); await N.waitForTimeout(400); await N.selectOption("#pfSel", ""); await N.waitForTimeout(300);
+    const shown = new Set(await N.evaluate(() => [...document.querySelectorAll("#main [data-open]")].map(e => e.dataset.open)));
+    const openT = (await dbx()).filter(d => d.col === "uppg" && !d.data.done && !d.data.archived);
+    openT.filter(d => !shown.has(d.id)).forEach(d => fail(`Uppgiften "${d.data.client} – ${d.data.title}" syns inte i Två veckor, den kan glömmas bort`));
+    // 6. Uppgifter utan ansvarig syns för Natalie
+    st = "6. Uppgifter utan ansvarig syns för Natalie";
+    await N.evaluate(() => document.querySelector('[data-v="start"]').click()); await N.waitForTimeout(300);
+    const orph = openT.filter(d => !(d.data.who || [])[0] && (d.data.due || TODAY) <= TODAY);
+    for (const d of orph) if (!(await N.evaluate(t => document.getElementById("main").innerText.includes(t), d.data.title))) fail(`Uppgiften "${d.data.title}" saknar ansvarig men syns inte för Natalie`);
+    // 7. Historik: varje klar uppgift finns i Historik, och ändringar loggas
+    st = "7. Historik: varje klar uppgift finns i Historik, och";
+    await N.evaluate(() => document.querySelector('[data-v="historik"]').click()); await N.waitForTimeout(400);
+    const hist = new Set(await N.evaluate(() => [...document.querySelectorAll("#main .hrow[data-open]")].map(e => e.dataset.open)));
+    (await dbx()).filter(d => d.col === "uppg" && d.data.done).forEach(d => { if (!hist.has(d.id)) fail(`Klara uppgiften "${d.data.title}" saknas i Historik`) });
+    const logs = (await dbx()).filter(d => d.col === "log");
+    if (!logs.some(l => /ändrade ansvarig till Kevin/.test(l.data.text))) fail("Byte av ansvarig loggades inte i historiken");
+    if (!logs.some(l => /bockade av/.test(l.data.text) && l.data.by === "Kevin")) fail("Kevins avbockning loggades inte");
+    // 8. Ångra: borttagen punkt kommer tillbaka
+    st = "8. Ångra: borttagen punkt kommer tillbaka";
+    await N.evaluate(id => { document.querySelector('[data-v="veckor"]').click() }); await N.waitForTimeout(300);
+    await N.evaluate(id => { const e = document.querySelector(`[data-open="${id}"]`); e && e.click() }, tid); await N.waitForTimeout(400);
+    const before = Object.keys((await tk(tid)).items || {}).length;
+    await N.click("#thread [data-dl]"); await N.waitForTimeout(300); const u = N.locator("#tUndo"); if (await u.count()) { await u.click(); await N.waitForTimeout(400) }
+    if (Object.keys((await tk(tid)).items || {}).length !== before) fail("Ångra efter borttagen punkt fick inte tillbaka punkten");
+    // 9. Flytt till nästa dag: ofärdig uppgift från igår hamnar idag, klar uppgift flyttas inte
+    st = "9. Flytt till nästa dag: ofärdig uppgift från igår ha";
+    await N.evaluate(([d]) => { const s = JSON.parse(localStorage.mockdb); s.docs.push({ col: "uppg", id: "old1", updated_at: new Date().toISOString(), data: { client: "Övrigt", title: "Ofärdig från igår", who: ["Natalie"], due: d, prio: 2, items: { i1: { text: "Gör klart", done: false, order: 1 } }, done: false, asks: {}, wait: {} } }); s.docs.push({ col: "uppg", id: "old2", updated_at: new Date().toISOString(), data: { client: "Övrigt", title: "Klar igår", who: ["Natalie"], due: d, prio: 2, items: {}, done: true, doneAt: new Date().toISOString(), asks: {}, wait: {} } }); localStorage.mockdb = JSON.stringify(s) }, [add(-1)]);
+    await N.reload(); await N.waitForTimeout(1200);
+    const o1 = await tk("old1"), o2 = await tk("old2");
+    if (o1.due !== TODAY) fail("En ofärdig uppgift från igår flyttades inte till idag");
+    if (!(o1.moves >= 1)) fail("Flytten till idag räknades inte");
+    if (o2.due !== add(-1)) fail("En klar uppgift flyttades fast den var klar");
+    // 10. Ta bort uppgift: borta överallt och loggad
+    st = "10. Ta bort uppgift: borta överallt och loggad";
+    await N.evaluate(() => document.querySelector('[data-v="veckor"]').click()); await N.waitForTimeout(300);
+    await N.evaluate(() => { const e = [...document.querySelectorAll("[data-open]")].find(x => /Arkivera råmaterial/.test(x.innerText)); e && e.click() }); await N.waitForTimeout(400);
+    await N.click("#fDel"); await N.click("#fDelY"); await N.waitForTimeout(500);
+    if ((await dbx()).some(d => d.col === "uppg" && /Arkivera råmaterial/.test(d.data.title || ""))) fail("Borttagen uppgift finns kvar i databasen");
+    if (!(await dbx()).some(d => d.col === "log" && /tog bort uppgiften/.test(d.data.text || ""))) fail("Borttagningen loggades inte");
+    if (await K.evaluate(() => /Arkivera råmaterial/.test(document.getElementById("main").innerText))) { await K.waitForTimeout(1500); if (await K.evaluate(() => /Arkivera råmaterial/.test(document.getElementById("main").innerText))) fail("Borttagen uppgift syns fortfarande hos Kevin") }
+  } catch (e) { fail(`Testet bröts vid steg ${st}: ` + String(e.message).split("\n")[0]) }
+  errs.forEach(m => F.push({ regel: "JavaScript-fel", text: m, where: tag }));
+  await context.close();
+}
+
+/* ---------- verklighetstrogen data: alla personer, alla vyer ---------- */
+async function runReal(browser, view, theme) {
+  const tag = `verklig-${view.name}-${theme}`;
+  const data = seedReal(TODAY, add);
+  const context = await browser.newContext({ ...(view.device ? devices[view.device] : { viewport: view.size }), deviceScaleFactor: 1 });
+  await context.route("**/supabase-js@*/**", r => r.fulfill({ contentType: "application/javascript", body: MOCK }));
+  await context.route("**/config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.XFT_CONFIG={url:"https://test.supabase.co",key:"test"}' }));
+  await context.route("**/fonts.googleapis.com/**", r => r.abort()); await context.route("**/fonts.gstatic.com/**", r => r.abort());
+  await context.addInitScript(([s, theme]) => { if (!localStorage.mockdb) localStorage.mockdb = s; localStorage.setItem("xft-theme", JSON.stringify({ bg: 1, mode: theme })) }, [JSON.stringify(data), theme]);
+  const page = await context.newPage(); const errs = []; page.on("pageerror", e => errs.push(e.message));
+  const ctx = { page, errs, tag, noShots: false };
+  await page.goto(base); await page.waitForTimeout(600);
+  for (const who of ["natalie", "kevin", "martin", "jakob", "petrus"]) {
+    await login(ctx, who + "@test.se");
+    await step(ctx, `${who} start`, async p => { await p.waitForSelector("#main", { timeout: 3000 }) });
+    await step(ctx, `${who} start nederst`, async p => { await p.evaluate(() => { const m = document.getElementById("main"); m.scrollTop = m.scrollHeight; window.scrollTo(0, document.body.scrollHeight) }) });
+    if (who === "natalie" || who === "kevin") {
+      for (const v of ["team", "veckor", "historik"]) await step(ctx, `${who} ${v}`, async p => { await p.click(`[data-v='${v}']`); await p.evaluate(() => { document.getElementById("main").scrollTop = 0 }) });
+      await step(ctx, `${who} två veckor nederst`, async p => { await p.click("[data-v='veckor']"); await p.evaluate(() => { const m = document.getElementById("main"); m.scrollTop = m.scrollHeight; window.scrollTo(0, document.body.scrollHeight) }) });
+      await step(ctx, `${who} öppnar uppgift`, async p => { await p.evaluate(() => document.querySelector("#main [data-open]").click()); await p.waitForTimeout(300) });
+      await step(ctx, `${who} panel nederst`, async p => { await p.evaluate(() => { const t = document.getElementById("thread"); t.scrollTop = t.scrollHeight; t.querySelectorAll(".th-b").forEach(b => b.scrollTop = b.scrollHeight) }) });
+      await page.keyboard.press("Escape"); await page.click("[data-v='start']").catch(() => { });
+    }
+  }
+  await step(ctx, "meny", async p => { await p.click("#bMe") });
+  await context.close();
+}
+
 /* ---------- körning och rapport ---------- */
+const ROLL = {
+  "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val"],
+  "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format"],
+  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner"],
+  "4 · Mobila ytor och menystruktur": ["För liten klickyta", "För liten tumyta", "Knapp utan namn", "Fält utan rubrik"],
+  "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag"],
+  "6 · Tillförlitlighet": ["Tillförlitlighet", "JavaScript-fel"],
+};
+const rollOf = r => Object.keys(ROLL).find(k => ROLL[k].includes(r)) || "Övrigt";
 let base = "";
 (async () => {
   await new Promise(r => server.listen(0, r)); base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
   const views = [{ name: "laptop", size: { width: 925, height: 470 } }, { name: "stor", size: { width: 1440, height: 900 } }, { name: "mobil", device: "iPhone 13" }];
   const themes = QUICK ? ["bild"] : ["bild", "mork", "ljus"];
-  for (const v of views) for (const t of themes) await runFlows(browser, v, t);
+  const ONLY = (process.argv.find(a => a.startsWith("--bara=")) || "").slice(7);
+  if (!ONLY) for (const v of views) for (const t of themes) await runFlows(browser, v, t);
+  if (!ONLY || ONLY === "tillit") await runReliability(browser);
+  if (ONLY === "tillit") { views.length = 0 }
+  for (const v of views) for (const t of (v.name === "laptop" && !QUICK ? themes : ["bild"])) await runReal(browser, v, t);
   await browser.close(); server.close();
   // slå ihop likadana fynd
   const g = new Map(); F.forEach(f => { const k = f.regel + "|" + f.text.replace(/^[^:]+: /, ""); if (!g.has(k)) g.set(k, { ...f, n: 0, where: new Set() }); const x = g.get(k); x.n++; x.where.add(f.where.split(" · ")[0]) });
   const list = [...g.values()].sort((a, b) => a.regel.localeCompare(b.regel));
   const md = [`# Rapport från testagenterna`, ``, `${new Date().toLocaleString("sv-SE")}`, ``, list.length ? `**${list.length} problem hittades.**` : `**Inga problem hittades.**`, ``,
-    ...list.map(f => `- **${f.regel}:** ${f.text}  \n  ${[...f.where].join(", ")}${f.n > 1 ? ` (${f.n} gånger)` : ""}`)].join("\n");
+    ...[...Object.keys(ROLL), "Övrigt"].flatMap(r => { const l = list.filter(f => rollOf(f.regel) === r); return [`## Agent ${r}`, l.length ? "" : "Inga problem.", ...l.map(f => `- **${f.regel}:** ${f.text}  \n  ${[...f.where].join(", ")}${f.n > 1 ? ` (${f.n} gånger)` : ""}`), ""] })].join("\n");
   fs.writeFileSync(path.join(OUT, "rapport.md"), md + "\n"); console.log(md);
   process.exit(list.length ? 1 : 0);
 })();
