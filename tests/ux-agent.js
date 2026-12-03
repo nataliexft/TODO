@@ -402,7 +402,7 @@ async function runReliability(browser) {
     await N.evaluate(() => document.querySelector('[data-v="veckor"]').click()); await N.waitForTimeout(300);
     await N.evaluate(() => { const e = [...document.querySelectorAll("[data-open]")].find(x => /Arkivera råmaterial/.test(x.innerText)); e && e.click() }); await N.waitForTimeout(400);
     await N.click("#fDel"); await N.click("#fDelY"); await N.waitForTimeout(500);
-    if ((await dbx()).some(d => d.col === "uppg" && /Arkivera råmaterial/.test(d.data.title || ""))) fail("Borttagen uppgift finns kvar i databasen");
+    if ((await dbx()).some(d => d.col === "uppg" && /Arkivera råmaterial/.test(d.data.title || "") && !d.data.archived)) fail("Borttagen uppgift är inte arkiverad i databasen (historiken ska finnas kvar men uppgiften ska vara borta)");
     if (!(await dbx()).some(d => d.col === "log" && /tog bort uppgiften/.test(d.data.text || ""))) fail("Borttagningen loggades inte");
     if (await K.evaluate(() => /Arkivera råmaterial/.test(document.getElementById("main").innerText))) { await K.waitForTimeout(1500); if (await K.evaluate(() => /Arkivera råmaterial/.test(document.getElementById("main").innerText))) fail("Borttagen uppgift syns fortfarande hos Kevin") }
   } catch (e) { fail(`Testet bröts vid steg ${st}: ` + String(e.message).split("\n")[0]) }
