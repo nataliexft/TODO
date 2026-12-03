@@ -5,8 +5,10 @@
 -- 1. Teamet: vilka mejladresser som får logga in, och vilket namn de har i verktyget
 create table if not exists public.team (
   email text primary key,
-  name  text not null check (name in ('Natalie','Martin','Jakob','Kevin'))
+  name  text not null
 );
+alter table public.team drop constraint if exists team_name_check;
+alter table public.team add constraint team_name_check check (name in ('Natalie','Kevin','Martin','Jakob','Petrus'));
 
 -- 2. Allt innehåll: uppgifter, logg, datum att spika och utkast
 create table if not exists public.docs (
@@ -65,6 +67,28 @@ begin
     set data = public.jsonb_merge_deep('{}'::jsonb, p_data), updated_at = now();
 end $$;
 
+-- Automatisk flytt till nästa arbetsdag. Flyttar bara om uppgiften fortfarande har det gamla datumet,
+-- så att den aldrig flyttas två gånger även om flera har sidan öppen samtidigt.
+create or replace function public.doc_roll(p_id text, p_from text, p_to text) returns boolean
+language plpgsql security invoker set search_path = public as $$
+declare n int;
+begin
+  if not public.is_member() then raise exception 'Ingen behörighet'; end if;
+  update public.docs
+     set data = data || jsonb_build_object(
+           'due', p_to,
+           'moves', coalesce((data->>'moves')::int, 0) + 1,
+           'firstDue', coalesce(data->>'firstDue', p_from),
+           'updated', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+           'updatedBy', 'Automatiskt'),
+         updated_at = now()
+   where col = 'uppg' and id = p_id and data->>'due' = p_from;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke all on function public.doc_roll(text, text, text) from anon;
+grant execute on function public.doc_roll(text, text, text) to authenticated;
+
 revoke all on function public.doc_update(text, text, jsonb) from anon;
 revoke all on function public.doc_set(text, text, jsonb) from anon;
 grant execute on function public.doc_update(text, text, jsonb) to authenticated;
@@ -101,5 +125,6 @@ insert into public.team (email, name) values
   (lower('NATALIES-MEJL'), 'Natalie'),
   (lower('MARTINS-MEJL'),  'Martin'),
   (lower('JAKOBS-MEJL'),   'Jakob'),
-  (lower('KEVINS-MEJL'),   'Kevin')
+  (lower('KEVINS-MEJL'),   'Kevin'),
+  (lower('PETRUS-MEJL'),   'Petrus')
 on conflict (email) do update set name = excluded.name;
