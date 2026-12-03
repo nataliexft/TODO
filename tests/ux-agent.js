@@ -150,7 +150,7 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "inloggning", async p => { if (!(await p.$("#lf"))) throw new Error("Inloggningen visas inte") });
   await login(ctx, "natalie@test.se");
   await step(ctx, "start", async p => { await p.waitForSelector(".nowc", { timeout: 3000 }) });
-  if (theme === "bild" && view.name === "laptop") { await deadClicks(ctx, ".nowc", "Gör nu-kortet"); await p_open(ctx, "t3"); await deadClicks(ctx, "#thread", "Uppgiftspanelen"); }
+  if (theme === "bild" && view.name === "laptop") { await deadClicks(ctx, ".nowc", "Gör nu-kortet"); await p_open(ctx, "t3"); await deadClicks(ctx, "#thread", "Uppgiftspanelen"); await page.evaluate(x => { localStorage.mockdb = x }, s); await page.reload(); await page.waitForTimeout(700); }
   await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); const n = await p.locator(".nf:visible").count(); if (n !== 1) throw new Error(`Anteckningsrutan visas ${n} gånger`) });
   await step(ctx, "spara anteckning", async p => { await p.fill(".nf .nfi", "Klart enligt plan"); await p.click(".nf [data-ns]") });
   await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", "Godkännande av manus") });
