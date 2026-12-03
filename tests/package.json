@@ -1,0 +1,7 @@
+{
+  "name": "xft-att-gora-tester",
+  "private": true,
+  "description": "Testagenter för användbarhet och användarvänlighet",
+  "scripts": { "test": "node ux-agent.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

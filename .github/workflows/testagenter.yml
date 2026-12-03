@@ -1,0 +1,29 @@
+name: Testagenter
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  anvandbarhet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node ux-agent.js
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-och-skarmbilder
+          path: tests/out
+      - if: always()
+        run: cat out/rapport.md >> "$GITHUB_STEP_SUMMARY"
