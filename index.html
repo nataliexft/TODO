@@ -553,6 +553,27 @@ body.m-ljus .nf,body.m-ljus .datebtn,body.m-ljus .dclr{background:rgba(53,16,26,
 body.m-ljus .lk{color:var(--wine)}
 body.m-ljus .hcard .okline{color:#1d7a4a}
 .hist span{color:var(--mute)}.hist b{color:var(--ink)}
+/* v5: fynd från designgranskaren */
+.lbl,.kv span{text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
+.lbl small{display:block;font-weight:500;color:var(--mute);font-size:12.5px}
+.seg button,.chips button{border-radius:10px}
+.seg button.on,.chips button.on,.chip.on{background:rgba(255,255,255,.22);color:var(--ink);font-weight:800}
+.seg button.on::before,.chips button.on::before,.chip.on::before{content:"✓ "}
+.nf{background:transparent;padding:10px 0 0;border-top:1px solid var(--line);border-radius:0}
+.thread .hcard,.thread .status,.thread .more,.thread .sheet{background:transparent;padding-left:0;padding-right:0;border-radius:0}
+.thread .status,.thread .more{border-top:1px solid var(--line)}
+.tl{border-left:0;padding-left:0}.tl li{padding-left:0}.tl li:before{display:none}
+.lk{color:var(--rose)}
+.toast{left:16px;right:auto;transform:none;bottom:16px;max-width:min(380px,calc(100% - 32px))}
+.th-b .foot{position:sticky;bottom:-22px;background:var(--drawer);padding:12px 0 16px;margin-bottom:-22px}
+.side2 .gcard{background:rgba(96,22,40,.36)}
+.st-h .sub2{display:none}
+.wq{font-size:13.5px;color:var(--ink);margin-top:2px}
+.datefld{position:relative;display:block}
+.datefld span{display:block;padding:9px 12px;border-radius:10px;background:var(--field);font-size:15px}
+.datefld input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+body.m-ljus .seg button.on,body.m-ljus .chips button.on,body.m-ljus .chip.on{background:rgba(53,16,26,.12);color:var(--ink)}
+body.m-ljus .side2 .gcard{background:rgba(255,255,255,.55)}
 /* ljust läge */
 body.m-ljus{--ink:#35101a;--mute:rgba(53,16,26,.78);--soft:rgba(53,16,26,.66);--dim:rgba(53,16,26,.4);--line:rgba(53,16,26,.11);--rose:#8c1d33;--card:rgba(255,255,255,.72);--field:rgba(53,16,26,.05);--drawer:rgba(255,250,251,.96);--red:#b3203f;color:var(--ink)}
 body.m-ljus .bgimg{filter:blur(70px) saturate(.9)}
@@ -618,7 +639,7 @@ const dlong=s=>{const d=new Date(s+"T12:00");return DAYL[d.getDay()]+" "+d.getDa
 const week=s=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+3-(d.getDay()+6)%7);const y=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-y)/864e5-3+(y.getDay()+6)%7)/7)};
 const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||"");
 const daysSince=t=>t?Math.max(0,Math.round((new Date(TODAY+"T12:00")-new Date(t.slice(0,10)+"T12:00"))/864e5)):0;
-const stamp=t=>{if(!t)return"";const d=new Date(t);return(iso(d)===TODAY?"idag":d.getDate()+"/"+(d.getMonth()+1))+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const stamp=t=>{if(!t)return"";const d=new Date(t);const day=iso(d)===TODAY?"idag":DAYS[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()];return day+" kl. "+String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")};
 
 let me="",locked=false,view="start",pf="";
 try{me=localStorage.getItem("xft-me")||"";view=localStorage.getItem("xft-v6")||"start"}catch(e){}
@@ -734,16 +755,16 @@ function dayEntries(p){
 }
 const entryKey=x=>x.type==="follow"?fKey(x.e):x.type+"|"+x.t.id;
 function metaOf(x){const t=x.t;
-  if(x.type==="esc")return{b:1,s:"Eskalerad av "+(t.esc.by||"")+(t.esc.reason?": "+t.esc.reason:"")};
+  if(x.type==="esc")return{b:1,s:(t.esc.by||"Någon")+" har eskalerat"+(t.esc.reason?": "+t.esc.reason.toLowerCase():"")};
   if(x.type==="orphan")return{b:1,s:"Saknar ansvarig. Välj vem som ska göra den"};
   if(x.type==="stuck")return{b:1,s:"Flyttad "+t.moves+" gånger. Ansvarig: "+OWN(t)};
-  if(x.type==="ask")return{b:1,s:"Fråga till dig från "+x.from};
+  if(x.type==="ask")return{b:1,s:"Fråga från "+x.from};
   if(x.type==="follow")return{s:x.e.kind==="wait"?"Uppföljning: väntar på "+waitLabel(t):"Uppföljning av det som gjordes "+(x.e.i.doneAt?dl(x.e.i.doneAt.slice(0,10)):"")};
   if(isNew(t))return{s:"Ny från "+t.createdBy};
   if((t.moves||0)>=2)return{b:1,s:"Flyttad "+t.moves+" gånger"};
   const h=hpOf(t);if(h)return{s:hpName(h)+" "+dlong(h.date).toLowerCase()+", "+relDays(h.date)};
   if(t.dueText)return{s:t.dueText};
-  const it=items(t).filter(i=>!i.done);if(it.length>1)return{s:it.length+" punkter kvar"};
+  const all=items(t),it=all.filter(i=>!i.done);if(all.length>1)return{s:(all.length-it.length)+" av "+all.length+" punkter klara"};
   return{s:""};
 }
 const showTitle=t=>{const it=items(t);return it.length===1&&stripDot(it[0].text)===stripDot(t.title)?it[0].text:t.title||"Vad ska göras?"};
@@ -759,10 +780,12 @@ function renderSide(){
 
 /* ---------- start ---------- */
 function nowCard(x){const t=x.t;markSeen(t.id);
+  if(mode==="task"&&sel===t.id)return`<div class="gcard nowc" data-tid="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(t.title||"Vad ska göras?")}</div><div class="when2">Öppen i panelen till höger</div></div>`;
   if(x.type==="follow"){fFor=fFor||"";return followCard(x.e)}
   const it=items(t),d=it.filter(i=>i.done).length,h=hpOf(t),m=metaOf(x);
   if(it.length&&it.every(z=>z.done)&&x.type==="orphan")m.s="";
-  const ctx=x.type!=="task"&&m.s?`<div class="ctx">${esc(m.s)}</div>`:(t.esc&&t.esc.on?`<div class="ctx">Eskalerad till Natalie${t.esc.reason?": "+esc(t.esc.reason):""}</div>`:"");
+  const askTxt=x.type==="ask"?((comments(t).find(c=>(c.mentions||[]).includes(me))||{}).text||"").replace(/@\w+\s*/g,""):"";
+  const ctx=x.type!=="task"&&m.s?`<div class="ctx">${esc(m.s)}</div>${x.type==="esc"&&t.esc.text?`<div class="wq">${esc(t.esc.text)}</div>`:""}${askTxt?`<div class="wq">${esc(askTxt)}</div>`:""}`:(t.esc&&t.esc.on?`<div class="ctx">${t.esc.by===me?"Du har eskalerat till Natalie":"Eskalerad till Natalie"}${t.esc.reason?": "+esc(t.esc.reason.toLowerCase()):""}</div>${t.esc.text?`<div class="wq">${esc(t.esc.text)}</div>`:""}`:"");
   const single=it.length===1&&stripDot(it[0].text)===stripDot(t.title);
   return`<div class="gcard nowc" data-tid="${esc(t.id)}">${ctx}<div class="k">${esc(t.client)}</div><div class="v" data-open="${esc(t.id)}">${esc(t.title||"Vad ska göras?")}</div>
   ${h?`<div class="when">${esc(hpName(h))} ${esc(dfull(h.date).toLowerCase())}${h.time?", kl. "+esc(h.time):""}, ${esc(relDays(h.date))}</div>`:t.dueText?`<div class="when">${esc(t.dueText)}</div>`:""}
@@ -771,7 +794,7 @@ function nowCard(x){const t=x.t;markSeen(t.id);
   ${t.desc?`<div class="desc">${linkify(t.desc)}</div>`:""}
   <div class="hw">${it.map(i=>itemHtml(t,i,false,true)).join("")}</div>
   ${it.length&&it.every(z=>z.done)&&!it.some(pendF)&&!noteFor.startsWith(t.id+"|")?`<div class="fin">Alla punkter är klara. <button class="btn" data-fin="${esc(t.id)}">Avsluta uppgiften</button></div>`:""}
-  ${iaAct&&iaId===t.id&&!(mode==="task"&&sel===t.id)?actPanel(t,iaAct):`<div class="nacts">${x.type==="esc"?`<button class="w" data-oa="escdone|${esc(t.id)}">Hanterad</button><button data-ia="kommentera|${esc(t.id)}">Svara ${esc(t.esc.by||"")}</button><button data-oa="|${esc(t.id)}">Öppna uppgiften</button>`:x.type==="orphan"?`<button class="w" data-oa="ansvarig|${esc(t.id)}">Välj ansvarig</button>`:x.type==="ask"?`<button class="w" data-ia="kommentera|${esc(t.id)}">Svara ${esc(x.from)}</button><button data-oa="|${esc(t.id)}">Öppna uppgiften</button>`:x.type==="stuck"?`<button class="w" data-ia="flytta|${esc(t.id)}">Flytta</button><button data-ia="kommentera|${esc(t.id)}">Fråga ${esc(OWN(t))}</button>`:`<button class="w" data-ia="klar|${esc(t.id)}">Klar</button>${waiting(t)?"":`<button data-ia="vantar|${esc(t.id)}">Väntar på kund</button>`}<button data-ia="flytta|${esc(t.id)}">Flytta</button><button data-ia="kommentera|${esc(t.id)}">Kommentera</button>`}</div>`}</div>`}
+  ${iaAct&&iaId===t.id&&!(mode==="task"&&sel===t.id)?actPanel(t,iaAct):`<div class="nacts">${x.type==="esc"?`<button class="w" data-oa="escdone|${esc(t.id)}">Eskaleringen är hanterad</button><button data-ia="kommentera|${esc(t.id)}">Svara ${esc(t.esc.by||"")}</button><button data-oa="|${esc(t.id)}">Öppna uppgiften</button>`:x.type==="orphan"?`<button class="w" data-oa="ansvarig|${esc(t.id)}">Välj ansvarig</button>`:x.type==="ask"?`<button class="w" data-ia="kommentera|${esc(t.id)}">Svara ${esc(x.from)}</button><button data-oa="|${esc(t.id)}">Öppna uppgiften</button>`:x.type==="stuck"?`<button class="w" data-ia="flytta|${esc(t.id)}">Flytta</button><button data-ia="kommentera|${esc(t.id)}">Fråga ${esc(OWN(t))}</button>`:`<button class="w" data-ia="klar|${esc(t.id)}">Klar</button>${waiting(t)?"":`<button data-ia="vantar|${esc(t.id)}">Väntar på kund</button>`}<button data-ia="flytta|${esc(t.id)}">Flytta</button><button data-ia="kommentera|${esc(t.id)}">Kommentera</button>`}</div>`}</div>`}
 let iaAct="",iaId="",iaText="",iaDate="";
 function actPanel(t,a){const id=esc(t.id);const cancel=`<button data-iax>Avbryt</button>`;
   if(a==="vantar"){const d=iaDate||nextWork(nextWork(TODAY));return`<div class="ia"><div class="ql">Vad väntar ni på från kunden?</div><input type="text" id="iaW" placeholder="T.ex. godkännande av manus" value="${esc(iaText)}"><div class="row"><span class="ql">Följ upp</span><label class="chip dt">${esc(dlong(d))} ▾<input type="date" id="iaD" min="${addD(TODAY,1)}" value="${d}"></label></div><div class="btns">${cancel}<button class="w" data-ias="vantar|${id}">Spara</button></div></div>`}
@@ -781,7 +804,7 @@ function actPanel(t,a){const id=esc(t.id);const cancel=`<button data-iax>Avbryt<
   return""}
 function iaDone(){const wasMain=!!iaId&&mode!=="task";iaAct="";iaId="";iaText="";iaDate="";act="";dirty=false;tagSel=new Set();renderThread();renderMain();if(wasMain)try{$("main").scrollTo({top:0,behavior:"smooth"});window.scrollTo({top:0,behavior:"smooth"})}catch(e){}}
 function bindActs(R){
-  R.querySelectorAll("[data-ia]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,id]=b.dataset.ia.split("|");iaAct=a;iaId=id;iaText="";iaDate="";tagSel=new Set();nowPick=nowPick||"";renderMain();setTimeout(()=>{const f=document.querySelector(".ia textarea,.ia input[type=text]");if(f)f.focus()},0)});
+  R.querySelectorAll("[data-ia]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[a,id]=b.dataset.ia.split("|");iaAct=a;iaId=id;iaText="";iaDate="";tagSel=new Set();nowPick=nowPick||"";renderMain();setTimeout(()=>{const f=document.querySelector(".ia textarea,.ia input[type=text]");if(f)f.focus();const box=document.querySelector(".ia");if(box)box.scrollIntoView({block:"nearest",behavior:"smooth"})},0)});
   R.querySelectorAll("[data-iax]").forEach(b=>b.onclick=e=>{e.stopPropagation();iaDone()});
   R.querySelectorAll(".ia textarea,.ia input[type=text]").forEach(f=>{const grow=()=>{if(f.tagName==="TEXTAREA"){f.style.height="auto";f.style.height=Math.min(f.scrollHeight,200)+"px"}};f.addEventListener("input",()=>{iaText=f.value;dirty=true;grow()});setTimeout(grow,0);f.onclick=e=>e.stopPropagation()});
   R.querySelectorAll("#iaD").forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=()=>{if(isD(i.value)){iaDate=i.value;const w=document.getElementById("iaW");if(w)iaText=w.value;if(mode==="task")renderThread();renderMain()}}});
@@ -797,14 +820,15 @@ function bindActs(R){
 function sRow(x,cls){const t=x.t,m=metaOf(x);
   return`<div class="gcard srow${cls||""}" data-tid="${esc(t.id)}" data-pick="${esc(entryKey(x))}"><button class="circ" data-circ="${esc(entryKey(x))}" aria-label="Klar"></button><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(x.type==="follow"?(t.title||fWhat(x.e)):showTitle(t))}</div>${m.s?`<div class="m${m.b?" b":""}">${esc(m.s)}</div>`:""}</div></div>`}
 function teamPanel(){
-  const ppl=TEAM.filter(p=>p!==me).map(p=>{const es=dayEntries(p).filter(x=>x.type==="task"||x.type==="follow"),dn=doneToday().filter(t=>OWN(t)===p).length;return{p,es,kvar:es.length,dn}}).filter(x=>x.kvar+x.dn>0);
+  const mine=new Set(dayEntries(me).map(x=>x.t.id));
+  const ppl=TEAM.filter(p=>p!==me).map(p=>{const all=dayEntries(p),es=all.filter(x=>!mine.has(x.t.id)),dn=doneToday().filter(t=>OWN(t)===p).length;return{p,es,kvar:all.length,dn}}).filter(x=>x.kvar+x.dn>0);
   if(!ppl.length)return`<section class="gcard pan"><h3>Teamet idag</h3><div class="none">Ingen annan har uppgifter idag.</div></section>`;
   const avg=ppl.reduce((a,x)=>a+x.kvar,0)/ppl.length;
   ppl.forEach(x=>{x.heavy=x.kvar>=6&&(ppl.length===1?x.kvar>=8:x.kvar>=avg*1.5)});
   ppl.sort((a,b)=>(b.heavy-a.heavy)||(b.kvar-a.kvar));
-  return`<section class="gcard pan"><h3>Teamet idag</h3>${ppl.map(x=>{const st=x.heavy?`<div class="st warn">Hög belastning, ${x.kvar} uppgifter kvar</div>`:x.kvar===0?`<div class="st">Allt klart idag</div>`:x.dn===0?`<div class="st">Inte påbörjat, ${x.kvar} ${x.kvar===1?"uppgift":"uppgifter"} kvar</div>`:`<div class="st">På god väg, ${x.dn} av ${x.dn+x.kvar} klara</div>`;
+  return`<section class="gcard pan"><h3>Teamet idag</h3>${ppl.map(x=>{const st=(x.heavy?`<div class="st warn">Hög belastning</div>`:"")+(x.kvar===0?`<div class="st">Allt klart idag</div>`:`<div class="st">${x.kvar} ${x.kvar===1?"uppgift":"uppgifter"} kvar</div>`)+(x.dn?`<div class="st">${x.dn} klara idag</div>`:"");
     return`<div class="person"><div class="n">${esc(x.p)}</div>${st}${x.es.slice(0,2).map(e=>`<div class="q">${esc(e.t.client)} – ${esc(e.type==="follow"?fWhat(e.e):showTitle(e.t))}</div>`).join("")}${x.kvar?`<button class="more2" data-tf="${esc(x.p)}">Visa ${esc(x.p)}s dag</button>`:""}</div>`}).join("")}</section>`}
-function hpList(days){const end=addD(TODAY,days);return live().filter(t=>!t.done&&hpOf(t)&&t.hp.date>=TODAY&&t.hp.date<=end).sort((a,b)=>a.hp.date.localeCompare(b.hp.date)||(a.hp.time||"").localeCompare(b.hp.time||""))}
+function hpList(days){const end=addD(TODAY,days),mine=new Set(dayEntries(me).map(x=>x.t.id));return live().filter(t=>!t.done&&hpOf(t)&&t.hp.date>=TODAY&&t.hp.date<=end&&!mine.has(t.id)).sort((a,b)=>a.hp.date.localeCompare(b.hp.date)||(a.hp.time||"").localeCompare(b.hp.time||""))}
 function comingPanel(){
   const L=hpList(14);const wk0=week(TODAY);
   if(!L.length)return`<section class="gcard pan"><h3>Kommande två veckor</h3><div class="none">Inga inspelningar, leveranser, möten eller deadlines de kommande två veckorna.</div><button class="more2" data-v2="veckor">Se alla uppgifter dag för dag</button></section>`;
@@ -819,11 +843,13 @@ function viewStart(){
   if(noteFor){const nf=all.find(x=>noteFor.startsWith(x.t.id+"|"));if(nf&&!nf.eve)nowX=nf}
   const rest=day.filter(x=>x!==nowX),dn=doneToday().filter(t=>OWN(t)===me);
   const left=all.length;
-  let L=`<div class="st-h"><h1>Välkommen, ${esc(me)}</h1><div class="sub1">${esc(dfull(TODAY))}</div><div class="sub2">${left?left+(left===1?" uppgift":" uppgifter")+" kvar idag":dn.length?"Allt klart för idag":"Inga uppgifter idag"}</div></div>`;
+  let L=`<div class="st-h"><h1>Välkommen, ${esc(me)}</h1><div class="sub1">${esc(dfull(TODAY))}</div></div>`;
   if(!all.length){const noList=canCreate()&&!logs.some(l=>/^skapade dagens TO DO/.test(l.text||"")&&(l.at||"").slice(0,10)===TODAY);
-    L+=`<div class="secl first">Din dag</div><div class="gcard emptyc">${noList?`<b>Dagens TO DO är inte skapad än.</b>Skriv in dagens lista så fördelas allt på rätt person.<br><button class="wbtn2" id="eMorning">Skapa dagens TO DO</button>`:`<b>${dn.length?"Allt klart för idag.":"Inget att göra idag."}</b>${dn.length?"Bra jobbat.":"Lägg till en aktivitet om något dyker upp."}`}</div>`}
+    L+=`<div class="secl first">Din dag</div><div class="gcard emptyc">${noList?`<b>Dagens TO DO är inte skapad än.</b>Skriv in dagens lista så fördelas allt på rätt person.<br><button class="wbtn2" id="eMorning">Skapa dagens TO DO</button>`:`<b>${dn.length?"Allt klart för idag.":"Inget att göra idag."}</b><button class="wbtn2" id="eNew">+ Lägg till aktivitet</button>`}</div>`}
   if(nowX)L+=`<div class="secl first">Gör nu</div>${nowCard(nowX)}`;
   if(rest.length)L+=`<div class="secl">Sedan</div>${rest.map(x=>sRow(x)).join("")}`;
+  const wl=open().filter(t=>OWN(t)===me&&waiting(t)&&!waitDue(t)).sort((a,b)=>(fol(a)||"9").localeCompare(fol(b)||"9"));
+  if(wl.length)L+=`<div class="secl">Väntar på kund</div>${wl.map(t=>`<div class="gcard srow" data-tid="${esc(t.id)}" data-open="${esc(t.id)}"><span class="circ" style="visibility:hidden"></span><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(showTitle(t))}</div>${t.wait.what?`<div class="m">Väntar på: ${esc(t.wait.what)}</div>`:""}<div class="m">Följ upp ${fol(t)?esc(dlong(fol(t)).toLowerCase()):"– datum saknas"}</div></div></div>`).join("")}`;
   if(eve.length)L+=`<div class="secl">I kväll</div>${eve.map(x=>nowX===x?nowCard(x):sRow(x)).join("")}`;
   if(dn.length)L+=`<div class="doneline">Klart idag: <b>${dn.length} ${dn.length===1?"uppgift":"uppgifter"}</b><button id="bDone">${showDone?"Dölj":"Visa"}</button></div>${showDone?dn.map(t=>`<div class="gcard srow dn" data-open="${esc(t.id)}"><span class="circ" style="background:var(--green);border-color:var(--green)"></span><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(showTitle(t))}</div>${t.doneNote?`<div class="m">${esc(t.doneNote)}</div>`:""}</div></div>`).join(""):""}`;
   const hr=new Date().getHours();const left2=day.filter(x=>x.type==="task");
@@ -833,13 +859,13 @@ function viewStart(){
 
 /* ---------- teamet ---------- */
 function viewTeam(){
-  const ppl=TEAM.map(p=>({p,es:dayEntries(p).filter(x=>x.type==="task"||x.type==="follow"),dn:doneToday().filter(t=>OWN(t)===p)})).filter(x=>x.es.length+x.dn.length>0);
+  const ppl=TEAM.map(p=>({p,es:dayEntries(p),dn:doneToday().filter(t=>OWN(t)===p)})).filter(x=>x.es.length+x.dn.length>0);
   const avg=ppl.length?ppl.reduce((a,x)=>a+x.es.length,0)/ppl.length:0;
   const head=`<div class="vh2"><h1>Teamet idag</h1><p>${esc(dfull(TODAY))}</p></div>`;
   if(!ppl.length)return[head+`<div class="gcard emptyc"><b>Ingen har uppgifter idag.</b></div>`];
   const body=`<div class="tgrid" style="grid-template-columns:repeat(${Math.min(ppl.length,4)},minmax(0,1fr))">${ppl.map(x=>{const k=x.es.length,heavy=k>=6&&(ppl.length===1?k>=8:k>=avg*1.5);
-    const st=heavy?`<div class="st warn">Hög belastning, ${k} uppgifter kvar</div>`:k===0?`<div class="st">Allt klart idag</div>`:x.dn.length===0?`<div class="st">Inte påbörjat, ${k} ${k===1?"uppgift":"uppgifter"} kvar</div>`:`<div class="st">På god väg, ${x.dn.length} av ${x.dn.length+k} klara</div>`;
-    return`<section class="gcard tcol${teamFocus===x.p?" focus":""}" id="tc-${esc(x.p)}"><h3>${esc(x.p)}${x.p===me?" (du)":""}</h3>${st}${x.es.map(e=>{const m=metaOf(e);return`<div class="trow" data-tid="${esc(e.t.id)}" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">${esc(e.type==="follow"?fWhat(e.e):showTitle(e.t))}</div>${m.s?`<div class="m${m.b?" b":""}">${esc(m.s)}</div>`:""}</div>`}).join("")}${x.dn.length?`<div class="dl">Klart idag: ${x.dn.length}</div>`:""}</section>`}).join("")}</div>`;
+    const st=(heavy?`<div class="st warn">Hög belastning</div>`:"")+(k===0?`<div class="st">Allt klart idag</div>`:`<div class="st">${k} ${k===1?"uppgift":"uppgifter"} kvar</div>`)+(x.dn.length?`<div class="st">${x.dn.length} klara idag</div>`:"");
+    return`<section class="gcard tcol${teamFocus===x.p?" focus":""}" id="tc-${esc(x.p)}"><h3>${esc(x.p)}${x.p===me?" (du)":""}</h3>${st}${x.es.map(e=>{const m=metaOf(e);return`<div class="trow" data-tid="${esc(e.t.id)}" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">${esc(e.type==="follow"?fWhat(e.e):showTitle(e.t))}</div>${m.s?`<div class="m${m.b?" b":""}">${esc(m.s)}</div>`:""}</div>`}).join("")}</section>`}).join("")}</div>`;
   return[head+body];
 }
 
@@ -848,9 +874,9 @@ function viewVeckor(){
   const F=t=>!pf||OWN(t)===pf;const o=open().filter(F);
   const days=[];let d=TODAY;while(days.length<10){if(wd(d)!==0&&wd(d)!==6)days.push(d);d=addD(d,1)}
   const chips=`<div class="chips">${[["","Alla"],...TEAM.map(p=>[p,p])].map(([k,n])=>`<button class="${pf===k?"on":""}" data-pf="${k}">${n}</button>`).join("")}</div>`;
-  let h=`<div class="vh2"><h1>Två veckor</h1><p>Allt som ska göras, dag för dag</p></div>`+chips,lastW=0;
+  let h=`<div class="vh2"><h1>Två veckor</h1><p>Allt som ska göras, dag för dag</p></div>`+chips,lastW=0;const wk0=week(TODAY);
   const FE=fEntries(o);
-  days.forEach(dd=>{const w=week(dd);if(w!==lastW){h+=`<div class="wkh">Vecka ${w}</div>`;lastW=w}
+  days.forEach(dd=>{const w=week(dd);if(w!==lastW){h+=`<div class="wkh">${w===wk0?"Den här veckan":w===week(addD(TODAY,7))?"Nästa vecka":"Om två veckor"}</div>`;lastW=w}
     const hps=live().filter(t=>!t.done&&F(t)&&hpOf(t)&&t.hp.date===dd);
     const ts=o.filter(t=>!waiting(t)&&!followOnly(t)&&eff(t)===dd&&!(hpOf(t)&&t.hp.date===dd)).sort((a,b)=>a.prio-b.prio||(a.order??0)-(b.order??0));
     const fs=FE.filter(e=>e.date===dd||(dd===TODAY&&e.date<TODAY));
@@ -877,7 +903,7 @@ function viewHistorik(){
     const tm=t.doneAt?String(new Date(t.doneAt).getHours()).padStart(2,"0")+"."+String(new Date(t.doneAt).getMinutes()).padStart(2,"0"):"";
     L+=`<div class="gcard hrow" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(showTitle(t))}</div><div class="m">Klar ${tm?"kl. "+tm+" ":""}av ${esc(t.doneBy||OWN(t)||"okänd")}</div>${t.doneNote?`<div class="nt">${esc(t.doneNote)}</div>`:""}</div>`});
   const lg=logs.filter(l=>l.by&&l.by!=="Automatiskt"&&(!hp2||l.by===hp2)&&(!q||((l.refTitle||"")+" "+(l.text||"")).toLowerCase().includes(q))).slice(0,80);
-  const R=`<section class="gcard pan"><h3>Aktivitet</h3>${lg.map(l=>`<div class="lrow"><div class="m">${esc(l.by)} · ${esc(stamp(l.at))}${l.refTitle?" · "+esc(l.refTitle):""}</div><div class="t">${esc(l.text)}</div></div>`).join("")||`<div class="none">Ingen aktivitet.</div>`}</section>`;
+  const R=`<section class="gcard pan"><h3>Aktivitet</h3>${lg.map(l=>`<div class="lrow">${l.refTitle?`<div class="k" style="font-size:12.5px;font-weight:700;color:var(--rose)">${esc(l.refTitle)}</div>`:""}<div class="t">${esc(l.by)} ${esc((l.text||"").replace(/:\s*/,": "))}</div><div class="m">${esc(stamp(l.at).replace(/^./,c=>c.toUpperCase()))}</div></div>`).join("")||`<div class="none">Ingen aktivitet.</div>`}</section>`;
   return[`<div class="vh2"><h1>Historik</h1><p>Allt som gjorts, och hur det löstes</p></div><div class="search"><input id="hQ" placeholder="Sök på kund, uppgift eller anteckning" value="${esc(hq)}"></div>${chips}<div class="cols2 histc"><div>${L||`<div class="gcard emptyc">Inga klara uppgifter${q||hp2?" som matchar":""}.</div>`}</div><div class="side2" style="margin-top:0">${R}</div></div>`];
 }
 
@@ -906,6 +932,7 @@ function renderMain(){if(view==="skapa"&&me&&!canCreate())view="start";
   M.querySelectorAll("[data-v2]").forEach(b=>b.onclick=()=>{view=b.dataset.v2;try{localStorage.setItem("xft-v6",view)}catch(e){}render();$("main").scrollTop=0});
   if($("bDone"))$("bDone").onclick=()=>{showDone=!showDone;renderMain()};
   if($("eMorning"))$("eMorning").onclick=openMorning;
+  if($("eNew"))$("eNew").onclick=openNew;
   M.querySelectorAll("[data-eodall]").forEach(b=>b.onclick=()=>{const L2=dayEntries(me).filter(x=>!x.eve&&x.type==="task");L2.forEach(x=>moveTo(x.t,TOM));toast(L2.length+(L2.length===1?" uppgift flyttad":" uppgifter flyttade")+" till "+(TOM===addD(TODAY,1)?"imorgon":DAYL[wd(TOM)].toLowerCase()))});
   M.querySelectorAll("[data-eod]").forEach(b=>b.onclick=()=>{const[id,d2]=b.dataset.eod.split("|");const t=tasks.find(x=>x.id===id);if(t){moveTo(t,d2);toast("Flyttad till "+dlong(d2).toLowerCase())}});
   M.querySelectorAll("[data-eodd]").forEach(i=>i.onchange=()=>{const t=tasks.find(x=>x.id===i.dataset.eodd);if(t&&i.value){moveTo(t,i.value);toast("Flyttad till "+dlong(i.value).toLowerCase())}});
@@ -940,11 +967,11 @@ function drawMenu(){const m=$("menu");
   $("mPw").onclick=()=>{menuView="pw";drawMenu()};
   $("mOut").onclick=async()=>{try{await SB.auth.signOut()}catch(e){}location.reload()};
 }
-document.addEventListener("click",e=>{const m=$("menu");if(!e.target.isConnected)return;if(m&&!m.hidden&&!m.contains(e.target)&&e.target.id!=="bMe")closeMenu()});
+document.addEventListener("click",e=>{const tt=$("toast");if(tt&&!tt.hidden&&!tt.contains(e.target)&&Date.now()-(tt._shown||0)>300)tt.hidden=true;const m=$("menu");if(!e.target.isConnected)return;if(m&&!m.hidden&&!m.contains(e.target)&&e.target.id!=="bMe")closeMenu()});
 
 function viewSkapa(){
   const head=`<h1>Skapa dagens TO DO</h1><p>Skriv allt som ska göras – hur ostrukturerat som helst. Claude sorterar det i kund, vad, hur, när och vem. Du ser allt innan något sparas.</p><div class="steps"><div class="step${mStep?"":" on"}"><b>1</b><span>Skriv listan och klicka på <em>Kopiera till Claude</em>. Claude öppnas i en ny flik.</span></div><div class="step${mStep?" on":""}"><b>2</b><span>Klistra in i Claude och skicka. Kopiera hela svaret.</span></div><div class="step${mStep?" on":""}"><b>3</b><span>Klistra in svaret här nedanför och klicka på <em>Läs in</em>.</span></div></div>`;
-  const body=`<section class="panel sec skapa${draft||mStep?" hasdraft":""}"><textarea id="mT" placeholder="idag 2/12&#10;savelend – kolla att legal godkänt manus, martin + jag&#10;lulu feedback flyttas till 4/12, måste mejla arina&#10;…">${esc(mText)}</textarea><div class="sk-foot"><span id="mS">${esc(mStatus)}</span><span id="mAuto" class="auto">${mText&&mSavedAt?"Utkast sparat "+esc(stamp(mSavedAt)):mText?"":"Texten sparas automatiskt medan du skriver"}</span><button class="btn${mStep?" g":""}" id="mP">${mStep?"Kopiera igen":"Kopiera till Claude"}</button></div>${mStep&&!draft?`<div class="paste"><div class="lbl">CLAUDES SVAR</div><textarea id="mR" placeholder="Klistra in hela svaret från Claude här">${esc(mReply)}</textarea><div class="sk-foot"><button class="btn g" id="mC">Avbryt</button><button class="btn" id="mL">Läs in</button></div></div>`:""}</section><div id="mO"></div>`;
+  const body=`<section class="panel sec skapa${draft||mStep?" hasdraft":""}"><textarea id="mT" placeholder="idag 2/12&#10;savelend – kolla att legal godkänt manus, martin + jag&#10;lulu feedback flyttas till 4/12, måste mejla arina&#10;…">${esc(mText)}</textarea><div class="sk-foot"><span id="mS">${esc(mStatus)}</span><span id="mAuto" class="auto">${mText&&mSavedAt?"Utkast sparat "+esc(stamp(mSavedAt)):mText?"":"Texten sparas automatiskt medan du skriver"}</span><button class="btn${mStep?" g":""}" id="mP">${mStep?"Kopiera igen":"Kopiera till Claude"}</button></div>${mStep&&!draft?`<div class="paste"><div class="lbl">Claudes svar</div><textarea id="mR" placeholder="Klistra in hela svaret från Claude här">${esc(mReply)}</textarea><div class="sk-foot"><button class="btn g" id="mC">Avbryt</button><button class="btn" id="mL">Läs in</button></div></div>`:""}</section><div id="mO"></div>`;
   return[head,body];
 }
 
@@ -961,8 +988,8 @@ function closeIfReady(t,extra){const it=items(t);if(it.length&&it.every(x=>x.don
 function itemHtml(t,i,inDetail,compact,inDrawer){
   const key=t.id+"|"+i.k,f=pendF(i),fd=f&&i.follow<=TODAY;const formHere=noteFor===key&&(inDetail||inDrawer||!(mode==="task"&&sel===t.id));const lastOpen=items(t).filter(x=>!x.done||x.k===i.k).length===1;
   let h=`<div class="rw${i.done?" d":""}"><button class="cb${i.done?" on":""}" data-tk="${esc(key)}" aria-label="Bocka av">${i.done?"✓":""}</button><span style="display:flex;gap:8px"><span style="flex:1">${esc(i.text)}</span>${inDetail?`<button class="rm" data-dl="${esc(i.k)}" aria-label="Ta bort punkt">✕</button>`:""}</span></div>`;
-  if(i.done&&noteFor!==key&&!compact&&(i.note||i.doneBy||f))h+=`<div class="dn">${i.doneBy?`<b>${esc(i.doneBy)}</b> ${esc(stamp(i.doneAt))}`:""}${i.note?` · ${esc(i.note)}`:""}${f?` · <span class="fw${fd?" due":""}">Följ upp ${fd?"idag":folTxt(i.follow)}</span>`:""}${i.followDone?` · <span class="ok">Uppföljt ${esc(i.followBy||"")}${i.followNote?": "+esc(i.followNote):""}</span>`:""} <button class="lk" data-ne="${esc(key)}">${i.note?"Ändra":"Skriv hur"}</button></div>`;
-  if(formHere){h+=`<div class="nf" data-nf="${esc(key)}"><div class="nfl">${lastOpen?"Uppgiften blir klar. Hur löstes den?":"Hur gjordes det?"} <span>valfritt</span></div><textarea class="nfi" rows="1" placeholder="${lastOpen?"T.ex. Ringde kunden, feedback mottagen":"T.ex. Mejlat Maria, väntar på svar om tid"}">${esc(noteDraft[key]??i.note??"")}</textarea>${dateBtn("nfd",noteDraftF[key]??i.follow??"","+ Följ upp ett datum")}<div class="fbtn"><button class="btn g" data-nx>Hoppa över</button><button class="btn" data-ns>Spara</button></div></div>`}
+  if(i.done&&noteFor!==key&&!compact&&(i.note||i.doneBy||f))h+=`<div class="dn">${i.doneBy?`<b>${esc(i.doneBy)}</b> ${esc(stamp(i.doneAt))}`:""}${i.note?` · ${esc(i.note)}`:""}${f?` · <span class="fw${fd?" due":""}">Följ upp ${fd?"idag":folTxt(i.follow)}</span>`:""}${i.followDone?` · <span class="ok">Uppföljt ${esc(i.followBy||"")}${i.followNote?": "+esc(i.followNote):""}</span>`:""} <button class="lk" data-ne="${esc(key)}">${i.note?"Ändra":"Hur gjordes det?"}</button></div>`;
+  if(formHere){h+=`<div class="nf" data-nf="${esc(key)}"><div class="nfl">${lastOpen?"Hur löstes uppgiften?":"Hur gjordes det?"} <span>valfritt</span></div><textarea class="nfi" rows="1" placeholder="${lastOpen?"T.ex. Ringde kunden, feedback mottagen":"T.ex. Mejlat Maria, väntar på svar om tid"}">${esc(noteDraft[key]??i.note??"")}</textarea>${dateBtn("nfd",noteDraftF[key]??i.follow??"","+ Följ upp ett datum")}<div class="fbtn"><button class="btn g" data-nx>Hoppa över</button><button class="btn" data-ns>Spara</button></div></div>`}
   return h;
 }
 function wireDate(root,sel,set){if(!root)return;const inp=root.querySelector(sel);if(!inp)return;inp.onchange=e=>set(e.target.value);const c=inp.closest(".dbw").querySelector(".dclr");if(c)c.onclick=e=>{e.preventDefault();set("")}}
@@ -982,8 +1009,8 @@ function bindItems(R){
   R.querySelectorAll("[data-fpd]").forEach(inp=>{inp.onclick=e=>e.stopPropagation();inp.onchange=e=>{if(!needMe()||!e.target.value)return;const v=e.target.value;const[id,k]=inp.dataset.fpd.split("|");const t=tasks.find(x=>x.id===id);if(!t)return;
     if(k==="wait")upd(t,{wait:{follow:v}},"sköt upp uppföljning till "+dl(v));else upd(t,{items:{[k]:{follow:v}}},"sköt upp uppföljning till "+dl(v)+": "+t.items[k].text);toast("Uppföljningen flyttad till "+dlong(v).toLowerCase())}});
   R.querySelectorAll("[data-fin]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(!needMe())return;closeIfReady(tasks.find(x=>x.id===b.dataset.fin))});
-  R.querySelectorAll("[data-tk]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[id,k]=b.dataset.tk.split("|");tick(tasks.find(t=>t.id===id),k)});
-  R.querySelectorAll("[data-ne]").forEach(b=>b.onclick=e=>{e.stopPropagation();noteFor=b.dataset.ne;render()});
+  R.querySelectorAll("[data-tk]").forEach(b=>b.onclick=e=>{e.stopPropagation();const[id,k]=b.dataset.tk.split("|");tick(tasks.find(t=>t.id===id),k);setTimeout(()=>{const f=document.querySelector(".nf");if(f)f.scrollIntoView({block:"nearest",behavior:"smooth"})},30)});
+  R.querySelectorAll("[data-ne]").forEach(b=>b.onclick=e=>{e.stopPropagation();noteFor=b.dataset.ne;render();setTimeout(()=>{const f=document.querySelector(".nf");if(f)f.scrollIntoView({block:"nearest",behavior:"smooth"})},30)});
   R.querySelectorAll("[data-fd]").forEach(b=>b.onclick=e=>{e.stopPropagation();if(!needMe())return;const[id,k]=b.dataset.fd.split("|");const t=tasks.find(x=>x.id===id),i=t.items[k];const patch={followDone:true,followBy:me,followAt:new Date().toISOString()};upd(t,finish(t,k,patch,{items:{[k]:patch}}),"följde upp: "+i.text)});
   R.querySelectorAll("[data-nf]").forEach(box=>{const[id,k]=box.dataset.nf.split("|");const t=tasks.find(x=>x.id===id);if(!t)return;const i=t.items[k];
     box.onclick=e=>e.stopPropagation();
@@ -1007,7 +1034,7 @@ const dateBtn=(cls,cur,empty)=>`<div class="dbw"><label class="datebtn${cur?" on
 const folHtmlOld=cur=>{const known=folOpts().some(([d])=>d===cur);return`<div class="seg" id="wF">${folOpts().map(([d,n])=>`<button data-f="${d}" class="${cur===d?"on":""}">${n}</button>`).join("")}<button data-fo class="${cur&&!known?"on":""}">${cur&&!known?dl(cur):"Annat datum"}</button></div><div class="row2" style="margin-top:8px" id="wFDw" ${cur&&!known?"":"hidden"}><input type="date" id="wFD" value="${esc(cur||"")}"></div>`};
 
 let act="";
-function toast(msg,undo){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button id="tUndo">Ångra</button>':""}`;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},5000);if(undo)$("tUndo").onclick=()=>{el.hidden=true;undo()}}
+function toast(msg,undo){let el=$("toast");if(!el){el=document.createElement("div");el.id="toast";el.className="toast";document.body.appendChild(el)}el._shown=Date.now();el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button id="tUndo">Ångra</button>':""}`;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},undo?6000:3500);if(undo)$("tUndo").onclick=()=>{el.hidden=true;undo()}}
 const itemWho=(t,i)=>{if(i.doneBy)return{by:i.doneBy,at:i.doneAt};const l=logs.find(x=>x.ref===t.id&&x.text&&x.text.startsWith("bockade av: "+i.text));return l?{by:l.by,at:l.at}:{by:"",at:""}};
 function fullDate(s){const d=new Date(s);return DAYS[d.getDay()]+" "+d.getDate()+"/"+(d.getMonth()+1)+" kl. "+String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")}
 function renderThread(){
@@ -1031,19 +1058,19 @@ function renderThread(){
   if(["flytta","fastnat","klar","kommentera"].includes(act)){iaId=t.id;sheet=actPanel(t,act==="fastnat"?"vantar":act)}
   else if(act==="klar"){sheet=`<div class="sheet"><div class="sq">Hur löstes uppgiften?</div><textarea id="kN" rows="3" placeholder="T.ex. Ringde Emma, onboarding bokad tor 3/12 kl. 10"></textarea><button class="btn wide" id="kS" style="margin-top:12px">Avsluta uppgiften</button></div>`}
   if(false){sheet=`<div class="sheet"><div class="sq">Skriv en kommentar eller fråga</div><textarea id="fM" rows="3" placeholder="T.ex. Har kunden svarat om tiden?"></textarea><div class="sq" style="margin-top:12px">Tagga en kollega <span class="opt">valfritt – blir en fråga i Väntar på</span></div><div class="seg">${TEAM.filter(p=>p!==me).map(p=>`<button class="${tagSel.has(p)?"on":""}" data-tag="${p}">${p}</button>`).join("")}</div><button class="btn wide" id="fS" style="margin-top:14px">Skicka</button></div>`}
-  T.innerHTML=`<div class="th-h"><div><b>Uppgift</b><small>${esc(PL[t.prio])}</small></div><button class="x" id="tX">Stäng</button></div>
+  T.innerHTML=`<div class="th-h"><div><b>Uppgift</b></div><button class="x" id="tX">Stäng</button></div>
   <div class="th-b">
     <div class="hcard" data-tid="${esc(t.id)}"><div class="kd2">${esc(t.client)}</div><div class="vd2">${esc(t.title||"Vad ska göras?")}</div>
       <div class="kv"><span>När</span><b class="${late(t)?"lt":""}">${esc(whenTxt(t))}</b></div>
       <div class="kv"><span>Vem</span><b>${esc(whoTxt(t))}</b></div></div>
     ${w.on?`<div class="status wt"><div><b>Väntar på ${esc(waitLabel(t))}</b>${w.what?`<div class="sm">${esc(w.what)}</div>`:""}<div class="sm">${fol(t)?(fol(t)<=TODAY?"Följ upp idag":"Följ upp "+esc(dlong(fol(t)).toLowerCase())):""}</div></div><button class="btn" id="wDone">Svar mottaget</button></div>`:""}
     ${asked(t).length?`<div class="status q"><b>Fråga till ${esc(asked(t).join(", "))}</b><div class="sm">Besvaras i kommentarerna nedan</div></div>`:""}
-    <div><div class="lbl">HUR · ${d} AV ${it.length} KLARA</div>${it.map(i=>itemHtml(t,i,false,false,true)).join("")}<label class="addp" style="display:block"><input id="fN" placeholder="+ Lägg till punkt"></label></div>
-    ${t.esc&&t.esc.on?`<div class="status wt"><div><b>Eskalerad av ${esc(t.esc.by||"")}${t.esc.reason?": "+esc(t.esc.reason):""}</b>${t.esc.text?`<div class="sm">${esc(t.esc.text)}</div>`:""}</div>${me==="Natalie"?`<button class="btn" id="escDone">Hanterad</button>`:""}</div>`:""}
-    <div class="abar">${A("flytta","Flytta","cal")}${waiting(t)?"":A("fastnat","Väntar på kund","wait")}${A("kommentera","Kommentera","chat")}${A("klar","Klar","check").replace('class="ab','class="ab done')}</div>
+    <div><div class="lbl">Hur<small>${d} av ${it.length} punkter klara</small></div>${it.map(i=>itemHtml(t,i,false,false,true)).join("")}<label class="addp" style="display:block"><input id="fN" placeholder="+ Lägg till punkt"></label></div>
+    ${t.esc&&t.esc.on?`<div class="status wt"><div><b>${t.esc.by===me?"Du har eskalerat till Natalie":esc(t.esc.by||"")+" har eskalerat"}${t.esc.reason?": "+esc(t.esc.reason.toLowerCase()):""}</b>${t.esc.text?`<div class="sm">${esc(t.esc.text)}</div>`:""}</div>${me==="Natalie"?`<button class="btn" id="escDone">Eskaleringen är hanterad</button>`:""}</div>`:""}
+    <div class="abar">${A("klar","Klar","check").replace('class="ab','class="ab done')}${waiting(t)?"":A("fastnat","Väntar på kund","wait")}${A("flytta","Flytta","cal")}${A("kommentera","Kommentera","chat")}</div>
     ${me!=="Natalie"&&OWN(t)!=="Natalie"&&!(t.esc&&t.esc.on)?`<button class="lk" id="escOpen" style="align-self:flex-start;margin:-6px 0 0">Eskalera till Natalie</button>`:""}
     ${sheet}
-    ${com.length?`<div><div class="lbl">KOMMENTARER · ${com.length}</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(l.text)}</div></div></div>`).join("")}</div></div>`:""}
+    ${com.length?`<div><div class="lbl">Kommentarer</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(l.text)}</div></div></div>`).join("")}</div></div>`:""}
     <details class="more"><summary>Ändra uppgift, prio och ansvariga</summary>
       <div class="mg2"><div class="sq">Kund</div><input id="fC" value="${esc(t.client)}"></div>
       <div class="mg2"><div class="sq">Vad ska göras</div><input id="fT" value="${esc(t.title)}"></div>
@@ -1055,7 +1082,7 @@ function renderThread(){
       ${it.length?`<div class="mg2"><div class="sq">Ta bort punkter</div>${it.map(i=>`<div class="rmrow"><span>${esc(i.text)}</span><button class="rm" data-dl="${esc(i.k)}" aria-label="Ta bort punkt">✕</button></div>`).join("")}</div>`:""}
       <div class="mg2"><button class="danger" id="fDel">Ta bort hela uppgiften</button><span id="fDelQ" hidden> <button class="danger" id="fDelY">Ja, ta bort</button></span></div>
     </details>
-    ${hist.length?`<details class="more"><summary>Logg · ${hist.length} händelser</summary>${hist.map(l=>`<div class="hist"><b>${esc(l.by||"")}</b> ${esc(l.text)} <span>· ${esc(stamp(l.at))}</span></div>`).join("")}</details>`:""}
+    ${hist.length?`<details class="more"><summary>Logg</summary>${hist.map(l=>`<div class="hist"><b>${esc(l.by||"")}</b> ${esc(l.text)} <span>· ${esc(stamp(l.at))}</span></div>`).join("")}</details>`:""}
   </div>`;
   T.querySelectorAll("input,textarea").forEach(el=>{el.addEventListener("input",()=>{dirty=true});el.addEventListener("blur",()=>setTimeout(()=>{dirty=false},60))});
   $("tX").onclick=closeThread;
@@ -1112,9 +1139,9 @@ function renderSummary(T,t){
     <div class="hcard"><div class="kd2">${esc(t.client)}</div><div class="vd2">${esc(t.title)}</div><div class="okline">✓ Klar</div>${t.doneNote?`<div class="tln" style="margin:-4px 0 12px">”${esc(t.doneNote)}”</div>`:""}
       <div class="kv"><span>När</span><b>${at?esc(fullDate(at)):"–"}${isD(t.due)?`<small>${lateBy>0?`Deadline var ${dl(t.due)} · ${lateBy} ${lateBy===1?"dag":"dagar"} sen`:`Deadline ${dl(t.due)} · i tid`}</small>`:""}</b></div>
       <div class="kv"><span>Av vem</span><b>${esc(solvers.join(" & ")||by||"–")}${t.who.length&&t.who.join()!==solvers.join()?`<small>Ansvariga: ${esc(t.who.join(" & "))}</small>`:""}</b></div></div>
-    ${t.desc?`<div><div class="lbl">BAKGRUND</div><div class="tx2">${linkify(t.desc)}</div></div>`:""}
-    <div><div class="lbl">HUR DEN LÖSTES</div><ol class="tl">${ws.map(({i,by,at})=>{const key=t.id+"|"+i.k;return`<li><div class="tlt">${esc(i.text)}</div><div class="tlm">${by?esc(by):"Okänd"}${at?" · "+esc(fullDate(at)):""}</div>${i.note?`<div class="tln">”${esc(i.note)}”</div>`:""}${i.followDone?`<div class="tlm">Uppföljt av ${esc(i.followBy||"")}</div>`:""}${noteFor===key?'<div class="nf"'+(itemHtml(t,i,false,false,true).split('<div class="nf"')[1]||""):`<button class="lk" data-ne="${esc(key)}" style="margin:2px 0 0">${i.note?"Ändra":"+ Hur gjordes det?"}</button>`}</li>`}).join("")}</ol></div>
-    ${com.length?`<div><div class="lbl">KOMMENTARER · ${com.length}</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(l.text)}</div></div></div>`).join("")}</div></div>`:""}
+    ${t.desc?`<div><div class="lbl">Bakgrund</div><div class="tx2">${linkify(t.desc)}</div></div>`:""}
+    <div><div class="lbl">Så löstes den</div><ol class="tl">${ws.map(({i,by,at})=>{const key=t.id+"|"+i.k;return`<li><div class="tlt">${esc(i.text)}</div><div class="tlm">${by?esc(by):"Okänd"}${at?" · "+esc(fullDate(at)):""}</div>${i.note?`<div class="tln">”${esc(i.note)}”</div>`:""}${i.followDone?`<div class="tlm">Uppföljt av ${esc(i.followBy||"")}</div>`:""}${noteFor===key?'<div class="nf"'+(itemHtml(t,i,false,false,true).split('<div class="nf"')[1]||""):`<button class="lk" data-ne="${esc(key)}" style="margin:2px 0 0">${i.note?"Ändra":"+ Hur gjordes det?"}</button>`}</li>`}).join("")}</ol></div>
+    ${com.length?`<div><div class="lbl">Kommentarer</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(l.text)}</div></div></div>`).join("")}</div></div>`:""}
     ${other.length?`<details class="more"><summary>Övriga ändringar · ${other.length}</summary>${other.map(l=>`<div class="hist"><b>${esc(l.by||"")}</b> ${esc(l.text)} <span>· ${esc(stamp(l.at))}</span></div>`).join("")}</details>`:""}
     <div class="foot"><button class="btn" id="fReopen">Öppna igen</button></div>
   </div>`;
@@ -1128,24 +1155,25 @@ function newTask(o){const now=new Date().toISOString(),it={};(o.items||[]).forEa
 function showPanel(){const T=$("thread");T.hidden=false;$("scrim").hidden=false;closeMenu();return T}
 function openNew(){if(!needMe())return;mode="new";sel=null;const T=showPanel();
   T.innerHTML=`<div class="th-h"><div><b>Lägg till aktivitet</b><small>Hamnar direkt på valt datum</small></div><button class="x" id="tX">Stäng</button></div><div class="th-b">
-  <div><div class="lbl">VAD SKA GÖRAS</div><input id="nT" placeholder="t.ex. Mejla Arina om feedback"></div>
-  <div><div class="lbl">ANSVARIG</div><div class="seg" id="nW">${TEAM.map(p=>`<button class="${p===me?"on":""}" data-w="${p}">${p}</button>`).join("")}</div></div>
-  <div><div class="lbl">DATUM</div><div class="row2"><input type="date" id="nD" value="${TODAY}"><input id="nDT" placeholder="Valfritt: kl. 13.00" style="flex:1"></div></div>
-  <div><div class="lbl">NÄR PÅ DAGEN</div><div class="seg" id="nS2"><button class="on" data-s="">Under dagen</button><button data-s="kvall">I kväll</button></div></div>
-  <div><div class="lbl">KUND · VALFRITT</div><input id="nC" placeholder="t.ex. Lulu"></div>
-  <div><div class="lbl">ÄR DET EN HÅLLPUNKT? · VALFRITT</div><div class="seg" id="nH">${["Nej","Inspelning","Leverans","Möte","Deadline"].map((k,i)=>`<button class="${i?"":"on"}" data-h="${k}">${k}</button>`).join("")}</div></div>
-  <div><div class="lbl">ORDNING</div><div class="seg" id="nP">${[1,2,3].map(p=>`<button class="${p===2?"on":""}" data-p="${p}">${PL[p]}</button>`).join("")}</div></div>
+  <div><div class="lbl">Vad ska göras?</div><input id="nT" placeholder="t.ex. Mejla Arina om feedback"></div>
+  <div><div class="lbl">Vem ansvarar?</div><div class="seg" id="nW">${TEAM.map(p=>`<button class="${p===me?"on":""}" data-w="${p}">${p}</button>`).join("")}</div></div>
+  <div><div class="lbl">Vilken dag?</div><label class="datefld"><span id="nDL">Idag, ${esc(dlong(TODAY).toLowerCase())}</span><input type="date" id="nD" value="${TODAY}" min="${TODAY}"></label><div style="margin-top:8px"><input id="nDT" placeholder="Klockslag, valfritt. T.ex. kl. 13.00"></div></div>
+  <div><div class="lbl">När på dagen?</div><div class="seg" id="nS2"><button class="on" data-s="">Under dagen</button><button data-s="kvall">I kväll</button></div></div>
+  <div><div class="lbl">Kund<small>Valfritt</small></div><input id="nC" placeholder="t.ex. Lulu"></div>
+  <div><div class="lbl">Är det ett viktigt datum, som en inspelning eller leverans?<small>Valfritt</small></div><div class="seg" id="nH">${["Nej","Inspelning","Leverans","Möte","Deadline"].map((k,i)=>`<button class="${i?"":"on"}" data-h="${k}">${k}</button>`).join("")}</div></div>
+  <div><div class="lbl">Hur viktig är den?</div><div class="seg" id="nP">${[1,2,3].map(p=>`<button class="${p===2?"on":""}" data-p="${p}">${PL[p]}</button>`).join("")}</div></div>
   <div class="foot"><button class="btn" id="nS">Lägg till</button></div></div>`;
   $("tX").onclick=()=>{mode="idle";closeThread()};setTimeout(()=>{try{$("nT").focus()}catch(e){}},0);
   const one=id=>T.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{T.querySelectorAll("#"+id+" button").forEach(x=>x.classList.remove("on"));b.classList.add("on")});
   ["nW","nP","nS2","nH"].forEach(one);
   $("nT").onkeydown=e=>{if(e.key==="Enter")$("nS").click()};
+  $("nD").onchange=e=>{const v=e.target.value;$("nDL").textContent=isD(v)?(v===TODAY?"Idag, ":v===addD(TODAY,1)?"Imorgon, ":"")+dlong(v).toLowerCase():"Välj dag"};
   $("nS").onclick=async()=>{const v=$("nT").value.trim();if(!v){$("nT").focus();return}const due=isD($("nD").value)?$("nD").value:TODAY;
     const who=[(T.querySelector("#nW .on")||{dataset:{w:me}}).dataset.w];const hk=T.querySelector("#nH .on").dataset.h;const tm=$("nDT").value.trim();
-    const t={...newTask({client:$("nC").value.trim()||"Övrigt",title:v,who,due,dueText:tm,prio:+T.querySelector("#nP .on").dataset.p,items:[v]}),kind:"aktivitet",slot:T.querySelector("#nS2 .on").dataset.s};
+    const slot=T.querySelector("#nS2 .on").dataset.s;const t={...newTask({client:$("nC").value.trim()||"Övrigt",title:v,who,due,dueText:tm,prio:+T.querySelector("#nP .on").dataset.p,items:[v]}),kind:"aktivitet",slot};
     if(hk!=="Nej")t.hp={type:hk,date:due,time:tm.replace(/^kl\.?\s*/i,""),label:hk};
     $("nS").disabled=true;
-    try{const r=await db.collection("uppg").add(t);log(r.id,"lade till aktivitet"+(who[0]!==me?" åt "+who[0]:""));mode="idle";closeThread();toast(due===TODAY?"Aktiviteten ligger på idag":"Aktiviteten ligger på "+dlong(due).toLowerCase())}catch(e){$("nS").disabled=false;say("Kunde inte spara: "+(e.message||e.code))}};
+    try{const r=await db.collection("uppg").add(t);log(r.id,"lade till aktivitet"+(who[0]!==me?" åt "+who[0]:""));mode="idle";closeThread();toast((due===TODAY?"Aktiviteten ligger på idag":"Aktiviteten ligger på "+dlong(due).toLowerCase())+(slot==="kvall"?", i kväll":""))}catch(e){if($("nS"))$("nS").disabled=false;say("Kunde inte spara: "+(e.message||e.code))}};
 }
 
 /* ---------- morgonlista ---------- */
@@ -1239,7 +1267,7 @@ function drawDraft(){
           log(ex.id,"uppdaterad från dagens TO DO"+(Object.keys(upd2).length?` · ${Object.keys(upd2).length} punkter`:""))}
         else{const r=await db.collection("uppg").add({...newTask({...t,who:t.who.length?t.who:["Natalie"],items:keepPts.map(p=>p.text),order:base+i++}),...(t.hp?{hp:t.hp}:{}),...(t.slot?{slot:t.slot}:{})});log(r.id,"skapad från dagens TO DO")}}
       for(const s of D.spika.filter(s=>s.keep))await db.collection("spika").add({text:s.text,done:false,order:spika.length+1});
-      log("","skapade dagens TO DO "+dl(TODAY));clearDraftText();mStatus="";draft=null;mStep=false;mReply="";view="start";render();toast("Dagens TO DO är skapad – "+pts+" TO DO")}catch(e){say("Allt sparades inte: "+(e.message||e.code));$("mSave").disabled=false}}}
+      log("","skapade dagens TO DO "+dl(TODAY));clearDraftText();mStatus="";draft=null;mStep=false;mReply="";view="start";render();toast("Dagens TO DO är sparad: "+pts+(pts===1?" punkt":" punkter")+" fördelade")}catch(e){say("Allt sparades inte: "+(e.message||e.code));$("mSave").disabled=false}}}
 /* ---------- auto roll-over ---------- */
 const rolledIds=new Set();
 function rollOver(){if(!db)return;const target=workday(TODAY);
@@ -1276,7 +1304,7 @@ function makeDb(){
   return{refresh:c=>bump(c),collection:c=>q(c),doc:p=>{const i=p.lastIndexOf("/");return ref(p.slice(0,i),p.slice(i+1))}};
 }
 function showLogin(err){clearTimeout(timer);const el=document.createElement("div");el.className="login";
-  el.innerHTML=`<form id="lf"><h1>XFT Att göra</h1><p>Logga in med din jobbmejl.</p><div><div class="lbl">E-POST</div><input id="lE" type="email" autocomplete="username" required></div><div><div class="lbl">LÖSENORD</div><input id="lP" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="lB">Logga in</button><div class="err" id="lX">${esc(err||"")}</div></form>`;
+  el.innerHTML=`<form id="lf"><h1>XFT Att göra</h1><p>Logga in med din jobbmejl.</p><div><div class="lbl">E-post</div><input id="lE" type="email" autocomplete="username" required></div><div><div class="lbl">Lösenord</div><input id="lP" type="password" autocomplete="current-password" required></div><button class="btn" type="submit" id="lB">Logga in</button><div class="err" id="lX">${esc(err||"")}</div></form>`;
   document.body.appendChild(el);$("app").style.visibility="hidden";
   $("lf").onsubmit=async e=>{e.preventDefault();$("lB").disabled=true;$("lX").textContent="";
     const{error}=await SB.auth.signInWithPassword({email:$("lE").value.trim(),password:$("lP").value});

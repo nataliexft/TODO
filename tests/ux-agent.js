@@ -50,8 +50,8 @@ async function audit(page, where) {
     // samma uppgift två gånger i samma yta
     for (const root of [document.getElementById("main"), document.getElementById("thread")]) {
       if (!root || !vis(root)) continue; const c = {};
-      root.querySelectorAll("[data-tid]").forEach(e => { if (vis(e) && !e.closest(".side2")) c[e.dataset.tid] = (c[e.dataset.tid] || 0) + 1 });
-      Object.entries(c).filter(([, n]) => n > 1).forEach(([id]) => add("Dubblering", `Uppgift ${id} visas ${c[id]} gånger samtidigt`));
+      root.querySelectorAll("[data-tid]").forEach(e => { if (!vis(e) || e.closest(".side2")) return; const col = e.closest(".tcol"); const k = (col ? col.id + ":" : "") + e.dataset.tid; c[k] = (c[k] || 0) + 1 });
+      Object.entries(c).filter(([, n]) => n > 1).forEach(([id]) => add("Dubblering", `Uppgift ${id} visas ${c[id]} gånger samtidigt (${where.split(" · ").slice(1).join(" · ")})`));
     }
     const forms = [...document.querySelectorAll(".nf,.ia,.sheet,#menu form")].filter(vis);
     if (forms.length > 1) add("Flera formulär", `${forms.length} formulär är öppna samtidigt`);
@@ -78,7 +78,8 @@ async function audit(page, where) {
       if (ratio < need && !e.closest("input,textarea") && !e.matches("input,textarea")) add("Låg kontrast", `${ratio.toFixed(1)}:1 (krav ${need}:1): "${label(e)}"`);
     });
     // klickytor
-    const clickables = [...document.querySelectorAll("button,a,label.chip,[data-open],[data-pick]")].filter(vis);
+    const covered = e => { const r = e.getBoundingClientRect(), x = Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1), top = document.elementFromPoint(x, y); return top && !e.contains(top) && !top.contains(e) };
+    const clickables = [...document.querySelectorAll("button,a,label.chip,[data-open],[data-pick]")].filter(e => vis(e) && !covered(e));
     clickables.forEach(e => { const r = e.getBoundingClientRect(); if (r.height < 22 && !e.matches(".lk,.more2,a.lnk")) add("För liten klickyta", `${Math.round(r.height)}px hög: "${label(e)}"`) });
     for (let i = 0; i < clickables.length; i++) for (let j = i + 1; j < clickables.length; j++) {
       const a = clickables[i], b = clickables[j]; if (a.contains(b) || b.contains(a)) continue;
@@ -181,11 +182,11 @@ async function runFlows(browser, view, theme) {
   expect(my && my.data.who[0] === "Kevin" && my.data.hp, ctx, "skapa dagens TO DO", "Uppgiften sparades inte med rätt ansvarig och hållpunkt");
   await login(ctx, "kevin@test.se");
   await step(ctx, "kevin start", async p => { await p.waitForSelector(".st-h") });
-  if ((await db(page)).some(x => x.data.asks && x.data.asks.Kevin === "Natalie")) expect((await page.locator("text=Fråga till dig från Natalie").count()) > 0, ctx, "fråga till Kevin", "Frågan från Natalie syns inte i Kevins dag");
+  if ((await db(page)).some(x => x.data.asks && x.data.asks.Kevin === "Natalie")) expect((await page.locator("text=Fråga från Natalie").count()) > 0, ctx, "fråga till Kevin", "Frågan från Natalie syns inte i Kevins dag");
   await step(ctx, "kevin eskalerar", async p => { const r = p.locator('[data-pick$="|t5"]'); if (await r.count()) await r.click(); await p.click(".nowc .v"); await p.click("#escOpen"); await p.click("[data-er='Omfattning']"); await p.fill("#escT", "Kunden vill lägga till en film"); await p.click("#escS") });
   await page.keyboard.press("Escape");
   await login(ctx, "natalie@test.se");
-  await step(ctx, "natalie ser eskalering", async p => { if (!(await p.locator("text=Eskalerad av Kevin").count())) throw new Error("Eskaleringen syns inte hos Natalie") });
+  await step(ctx, "natalie ser eskalering", async p => { if (!(await p.locator("text=Kevin har eskalerat").count())) throw new Error("Eskaleringen syns inte hos Natalie") });
   await login(ctx, "jakob@test.se");
   await step(ctx, "jakob utan uppgifter", async p => { await p.waitForSelector(".st-h") });
   await context.close();
