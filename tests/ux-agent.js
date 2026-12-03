@@ -9,6 +9,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), OUT = path.join(__dirname, "out");
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const MOCK = fs.readFileSync(path.join(__dirname, "mock-supabase.js"), "utf8");
+const FONTCSS = fs.readFileSync(path.join(__dirname, "fonts", "plus-jakarta-sans.css"), "utf8");
 const QUICK = process.argv.includes("--snabb");
 
 /* ---------- påhittad testdata (inga riktiga kunder) ---------- */
@@ -88,7 +89,7 @@ async function audit(page, where) {
       const clip = (e, r) => { if (!(M && M.contains(e))) return r; return { left: Math.max(r.left, MR.left), right: Math.min(r.right, MR.right), top: Math.max(r.top, MR.top), bottom: Math.min(r.bottom, MR.bottom) } };
       const r = clip(a, a.getBoundingClientRect()), q = clip(b, b.getBoundingClientRect());
       const ox = Math.min(r.right, q.right) - Math.max(r.left, q.left), oy = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
-      const layer = e => e.closest("#thread") ? 1 : e.closest("#menu") ? 2 : e.closest(".toast") ? 3 : e.closest(".top") ? 4 : 0;
+      const layer = e => e.closest("#thread .th-h") ? 5 : e.closest("#thread .foot") ? 6 : e.closest("#thread") ? 1 : e.closest("#menu") ? 2 : e.closest(".toast") ? 3 : e.closest(".top") ? 4 : 0;
       if (layer(a) !== layer(b)) continue;
       if (ox > 4 && oy > 4) add("Överlapp", `"${label(a)}" ligger över "${label(b)}"`);
     }
@@ -205,7 +206,7 @@ async function runFlows(browser, view, theme) {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base }).catch(() => { });
   await context.route("**/supabase-js@*/**", r => r.fulfill({ contentType: "application/javascript", body: MOCK }));
   await context.route("**/config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.XFT_CONFIG={url:"https://test.supabase.co",key:"test"}' }));
-  await context.route("**/fonts.googleapis.com/**", r => r.abort()); await context.route("**/fonts.gstatic.com/**", r => r.abort());
+  await context.route("**/fonts.googleapis.com/**", r => r.fulfill({ contentType: "text/css", body: FONTCSS })); await context.route("**/fonts.gstatic.com/**", r => { const f = path.join(__dirname, "fonts", r.request().url().split("/").pop()); fs.existsSync(f) ? r.fulfill({ contentType: "font/woff2", body: fs.readFileSync(f) }) : r.abort() });
   const s = JSON.stringify(seed());
   await context.addInitScript(([s, theme]) => { if (!localStorage.mockdb) localStorage.mockdb = s; localStorage.setItem("xft-theme", JSON.stringify({ bg: 1, mode: theme })) }, [s, theme]);
   const page = await context.newPage(); const errs = [];
@@ -319,7 +320,7 @@ async function newCtx(browser, data, size) {
   const context = await browser.newContext({ viewport: size || { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.route("**/supabase-js@*/**", r => r.fulfill({ contentType: "application/javascript", body: MOCK }));
   await context.route("**/config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.XFT_CONFIG={url:"https://test.supabase.co",key:"test"}' }));
-  await context.route("**/fonts.googleapis.com/**", r => r.abort()); await context.route("**/fonts.gstatic.com/**", r => r.abort());
+  await context.route("**/fonts.googleapis.com/**", r => r.fulfill({ contentType: "text/css", body: FONTCSS })); await context.route("**/fonts.gstatic.com/**", r => { const f = path.join(__dirname, "fonts", r.request().url().split("/").pop()); fs.existsSync(f) ? r.fulfill({ contentType: "font/woff2", body: fs.readFileSync(f) }) : r.abort() });
   await context.addInitScript(s => { if (!localStorage.mockdb) localStorage.mockdb = s }, JSON.stringify(data));
   return context;
 }
@@ -418,7 +419,7 @@ async function runReal(browser, view, theme) {
   const context = await browser.newContext({ ...(view.device ? devices[view.device] : { viewport: view.size }), deviceScaleFactor: 1 });
   await context.route("**/supabase-js@*/**", r => r.fulfill({ contentType: "application/javascript", body: MOCK }));
   await context.route("**/config.js", r => r.fulfill({ contentType: "application/javascript", body: 'window.XFT_CONFIG={url:"https://test.supabase.co",key:"test"}' }));
-  await context.route("**/fonts.googleapis.com/**", r => r.abort()); await context.route("**/fonts.gstatic.com/**", r => r.abort());
+  await context.route("**/fonts.googleapis.com/**", r => r.fulfill({ contentType: "text/css", body: FONTCSS })); await context.route("**/fonts.gstatic.com/**", r => { const f = path.join(__dirname, "fonts", r.request().url().split("/").pop()); fs.existsSync(f) ? r.fulfill({ contentType: "font/woff2", body: fs.readFileSync(f) }) : r.abort() });
   await context.addInitScript(([s, theme]) => { if (!localStorage.mockdb) localStorage.mockdb = s; localStorage.setItem("xft-theme", JSON.stringify({ bg: 1, mode: theme })) }, [JSON.stringify(data), theme]);
   const page = await context.newPage(); const errs = []; page.on("pageerror", e => errs.push(e.message));
   const ctx = { page, errs, tag, noShots: false };
@@ -459,6 +460,7 @@ let base = "";
   if (!ONLY) for (const v of views) for (const t of themes) await runFlows(browser, v, t);
   if (!ONLY || ONLY === "tillit") await runReliability(browser);
   if (ONLY === "tillit") { views.length = 0 }
+  if (views.length) views.push({ name: "liten", device: "Galaxy S8" });
   for (const v of views) for (const t of (v.name === "laptop" && !QUICK ? themes : ["bild"])) await runReal(browser, v, t);
   await browser.close(); server.close();
   // slå ihop likadana fynd
