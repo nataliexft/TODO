@@ -689,6 +689,28 @@ body.m-ljus .addp textarea,body.m-ljus .addp input{background:transparent;border
  .top{position:sticky;top:0;z-index:30;margin:-12px -14px 0;padding:8px 14px 4px;background:rgba(36,7,15,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
  body.m-ljus .top{background:rgba(255,246,247,.88)}
 }
+/* v10: samordnarens UI-, responsiv- och mobilfixar */
+.menu{max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+.menu .mgrp{font-size:14px;font-weight:700;color:var(--ink);margin:14px 12px 2px}
+.menu .mh{margin-top:8px}
+.menu .msep{border:0;border-top:1px solid var(--line);margin:8px 4px}
+.tab{white-space:nowrap}
+.login .err:empty{display:none}
+.risk{font-weight:600}
+.toast{background:#2b1a1f!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)}
+.toast button{color:#fff!important}
+.th-b .foot{position:sticky;bottom:0!important;margin-bottom:0!important;padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));display:flex;justify-content:flex-end;gap:8px}
+.day,.sec,section{scroll-margin-top:120px}
+.ia .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media (max-width:760px){.day .dh{position:sticky;top:56px;z-index:5;background:inherit}}
+@media (max-width:600px){
+ .cb.on{background-color:var(--green);background-clip:padding-box}
+ input,textarea{min-height:44px}
+ textarea.one{min-height:44px}
+ .nacts{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+ .nacts button{width:100%;justify-content:center;text-align:center}
+}
+.datefld span::after,.frow .datefld span::after{margin-left:auto;float:none}
 </style>
 </head>
 <body>
@@ -961,7 +983,7 @@ function viewTeam(){
   const avg=ppl.length?ppl.reduce((a,x)=>a+x.es.length,0)/ppl.length:0;
   const head=`<div class="vh2"><h1>Teamet idag</h1><p>${esc(dfull(TODAY))}</p></div>`;
   if(!ppl.length)return[head+`<div class="gcard emptyc"><b>Ingen har uppgifter idag.</b></div>`];
-  const body=`<div class="tgrid" style="grid-template-columns:repeat(${Math.min(ppl.length,4)},minmax(0,1fr))">${ppl.map(x=>{const k=x.es.length,heavy=k>=6&&(ppl.length===1?k>=8:k>=avg*1.5);
+  const body=`<div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))">${ppl.map(x=>{const k=x.es.length,heavy=k>=6&&(ppl.length===1?k>=8:k>=avg*1.5);
     const st=(heavy?`<div class="st warn">Hög belastning</div>`:"")+(k===0?`<div class="st">Allt klart idag</div>`:`<div class="st">${k} ${k===1?"uppgift":"uppgifter"} kvar</div>`)+(x.dn.length?`<div class="st">${x.dn.length} ${x.dn.length===1?"uppgift":"uppgifter"} klar${x.dn.length===1?"":"a"} idag</div>`:"");
     return`<section class="gcard tcol${teamFocus===x.p?" focus":""}" id="tc-${esc(x.p)}"><h3>${esc(x.p)}${x.p===me?" (du)":""}</h3>${st}${x.es.map(e=>{const m=metaOf(e);return`<div class="trow" data-tid="${esc(e.t.id)}" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">${esc(e.type==="follow"&&!e.t.title?fWhat(e.e):showTitle(e.t))}</div>${e.type==="follow"?`<div class="m">Följ upp: ${esc(stripDot(fWhat(e.e)))}</div>`:""}${m.s?`<div class="m${m.b?" b":""}">${esc(m.s)}</div>`:""}</div>`}).join("")}</section>`}).join("")}</div>`;
   return[head+body];
@@ -1064,9 +1086,9 @@ function drawMenu(){const m=$("menu");
       const{error}=await SB.auth.updateUser({password:a});M2.innerHTML=error?'<div class="err">Det gick inte att byta lösenord. Försök igen.</div>':'<div class="ok">Lösenordet är bytt.</div>';if(!error){$("pw1").value="";$("pw2").value=""}};
     setTimeout(()=>{try{$("pw1").focus()}catch(e){}},0);return}
   m.innerHTML=`<div class="who"><b>${esc(me)}</b><small>Inloggad</small></div>
-  <div class="mh">Läge</div><div class="seg">${[["bild","Bild"],["mork","Mörkt"],["ljus","Ljust"]].map(([k,n])=>`<button class="${theme.mode===k?"on":""}" data-tm="${k}">${n}</button>`).join("")}</div>
-  <div class="mh">Bakgrundsbild</div><div class="thumbs">${[1,2,3,4].map(n=>`<button class="${theme.bg===n?"on":""}" data-tb="${n}" style="background-image:url(bg/bg${n}-t.jpg)" aria-label="Bakgrundsbild ${n}"></button>`).join("")}</div>
-  <button class="mi" id="mPw">Byt lösenord</button><button class="mi" id="mOut">Logga ut</button>`;
+  <div class="mgrp">Utseende</div><div class="mh">Läge</div><div class="seg">${[["bild","Bild"],["mork","Mörkt"],["ljus","Ljust"]].map(([k,n])=>`<button class="${theme.mode===k?"on":""}" data-tm="${k}">${n}</button>`).join("")}</div>
+  <div class="mh">Bakgrundsbild</div><div class="thumbs">${[1,2,3,4].map(n=>`<button class="${theme.mode==="bild"&&theme.bg===n?"on":""}" data-tb="${n}" style="background-image:url(bg/bg${n}-t.jpg)" aria-label="Bakgrundsbild ${n}"></button>`).join("")}</div>
+  <div class="mgrp">Konto</div><button class="mi" id="mPw">Byt lösenord</button><hr class="msep"><button class="mi" id="mOut">Logga ut</button>`;
   m.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{theme.mode=b.dataset.tm;applyTheme();drawMenu()});
   m.querySelectorAll("[data-tb]").forEach(b=>b.onclick=()=>{theme.bg=+b.dataset.tb;theme.mode="bild";applyTheme();drawMenu()});
   $("mPw").onclick=()=>{menuView="pw";drawMenu()};

@@ -302,6 +302,7 @@ async function runFlows(browser, view, theme) {
   await page.keyboard.press("Escape");
   await step(ctx, "byt lösenord", async p => { await p.click("#bMe"); await p.click("#mPw"); await p.fill("#pw1", "kort"); await p.fill("#pw2", "kort"); await p.click("#pwF [type=submit]"); if (!(await p.locator("#pwM .err").count())) throw new Error("För kort lösenord godtas") });
   await page.keyboard.press("Escape"); await page.mouse.click(5, 300);
+  await step(ctx, "menyn får plats", async p => { await p.click("#bMe"); const bad = await p.evaluate(() => { const m = document.getElementById("menu"), r = m.getBoundingClientRect(); return r.bottom > innerHeight + 1 && m.scrollHeight <= m.clientHeight + 1 }); await p.keyboard.press("Escape"); if (bad) throw new Error("Menyn är högre än skärmen och går inte att scrolla – Logga ut går inte att nå") });
   await step(ctx, "logga ut", async p => { await p.click("#bMe"); await p.click("#mOut"); await p.waitForSelector("#lf", { timeout: 3000 }) });
   await step(ctx, "fel lösenord", async p => { await p.fill("#lE", "natalie@test.se"); await p.fill("#lP", "fel"); await p.click("#lB"); await p.waitForTimeout(300); if (!(await p.textContent("#lX")).trim()) throw new Error("Inget felmeddelande vid fel lösenord") });
   // dagsavslut efter kl. 15
