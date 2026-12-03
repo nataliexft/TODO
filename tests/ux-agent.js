@@ -30,8 +30,10 @@ function seed() {
       T("t6", { client: "Kund Zeta", title: "Leverera slutfilmer", prio: 2, who: ["Kevin"], items: I("Ladda upp slutversioner."), hp: { type: "Leverans", date: add(3), time: "", label: "Leverans" } }),
       T("t7", { client: "Kund Eta", title: "Schemalägg inlägg", prio: 2, who: ["Martin"], items: I("Schemalägg inlägg på LinkedIn.") }),
       T("t8", { client: "Kund Theta", title: "Lägg in texthook", prio: 2, who: [], items: I("Lägg in texthook på reel 10.") }),
+      T("t10", { client: "Kund Kappa", title: "Följ upp offert", who: ["Natalie"], items: I({ text: "Skicka offert till kunden.", done: true, doneBy: "Natalie", doneAt: now, note: "Skickad", follow: TODAY }) }),
+      T("t11", { client: "Kund Lambda", title: "Godkännande av manus", who: ["Natalie"], wait: { on: "kund", what: "Godkännande av manus", since: now, by: "Natalie", follow: add(4) }, items: I("Skicka manus till kunden.") }),
       T("t9", { client: "Kund Iota", title: "Klar uppgift från igår", who: ["Natalie"], done: true, doneAt: new Date(Date.now() - 864e5).toISOString(), doneBy: "Natalie", doneNote: "Kunden godkände.", items: I({ text: "Skicka offert.", done: true, doneBy: "Natalie", doneAt: now }) }),
-    ].concat([{ col: "log", id: "l1", updated_at: now, data: { ref: "t1", type: "change", text: "skapade uppgiften", by: "Natalie", at: now, refTitle: "Kund Alfa" } }])
+    ].concat([{ col: "spika", id: "s1", updated_at: now, data: { text: "Kund Alfa – datum för inspelning 2", done: false, order: 1 } }]).concat([{ col: "log", id: "l1", updated_at: now, data: { ref: "t1", type: "change", text: "skapade uppgiften", by: "Natalie", at: now, refTitle: "Kund Alfa" } }])
   };
 }
 
@@ -99,6 +101,28 @@ async function audit(page, where) {
       if (d.wait && d.wait.on && btns.includes("Väntar på kund")) add("Motstridigt", `"Väntar på kund" visas för en uppgift som redan väntar (${d.client})`);
       if (d.done && btns.includes("Klar")) add("Motstridigt", `"Klar" visas för en uppgift som redan är klar (${d.client})`);
     });
+    // versaler, två saker på en rad, korta datum
+    texts.forEach(e => {
+      const t = (e.innerText || "").trim(), s = getComputedStyle(e);
+      if (s.textTransform === "uppercase" && t.length > 3) add("Versaler", `"${label(e)}"`);
+      else if (/\b[A-ZÅÄÖ]{4,}\b/.test(t.replace(/\bXFT\b|\bTO DO\b|\bSSD\b/g, ""))) add("Versaler", `"${label(e)}"`);
+      if (/ · /.test(t) && t.length < 160) add("Två saker på en rad", `"${label(e)}"`);
+      if (/\b\d{1,2}\/\d{1,2}\b/.test(t)) add("Kort datum", `"${label(e)}"`);
+    });
+    // amerikanska datumfält, fält utan rubrik, symbolknappar utan namn
+    document.querySelectorAll("input,select,textarea").forEach(f => {
+      if (!vis(f)) return;
+      if (f.type === "date" && +getComputedStyle(f).opacity > 0.2) add("Datumfält i fel format", `Ett datumfält visas som mm/dd/åååå`);
+      const lab = f.getAttribute("aria-label") || f.placeholder || (f.closest("label") && f.closest("label").innerText.trim()) || (f.closest(".frow") && f.closest(".frow").innerText.trim()) || (f.previousElementSibling && f.previousElementSibling.innerText);
+      if (!lab && f.type !== "date") add("Fält utan rubrik", `${f.tagName.toLowerCase()}#${f.id}`);
+    });
+    clickables.forEach(e => { const t = (e.innerText || "").trim(); if (t && t.length <= 1 && !e.getAttribute("aria-label")) add("Knapp utan namn", `"${t}"`) });
+    // för många val på en gång
+    const th = document.getElementById("thread");
+    if (th && vis(th)) { const n = [...th.querySelectorAll("button,select,input,textarea,a")].filter(e => vis(e) && !covered(e)).length; if (n > 34) add("För många val", `Panelen visar ${n} knappar och fält samtidigt`) }
+    // luft mellan kort
+    const cards = [...document.querySelectorAll("#main .gcard")].filter(vis);
+    for (let i = 1; i < cards.length; i++) { const a = cards[i - 1].getBoundingClientRect(), b = cards[i].getBoundingClientRect(); if (Math.abs(a.left - b.left) < 2 && b.top - a.bottom >= 0 && b.top - a.bottom < 5) add("För lite luft", `Kort ligger tätt: "${label(cards[i]).slice(0, 40)}"`) }
     const en = (document.body.innerText.match(/\b(Loading|Submit|Cancel|Save|Delete|Error)\b/g) || []);
     if (en.length) add("Engelska ord", en.join(", "));
     return out;
@@ -156,8 +180,8 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", "Godkännande av manus") });
   await step(ctx, "väntar på kund sparad", async p => { await p.click("[data-ias^='vantar']") });
   const waited = (await db(page)).filter(x => x.data.wait && x.data.wait.on === "kund");
-  expect(waited.length === 1, ctx, "väntar på kund", `${waited.length} uppgifter väntar, förväntat 1`);
-  if (waited[0]) { await step(ctx, "öppna väntande uppgift", async p => { await p.evaluate(id => { document.querySelector(`[data-open="${id}"]`)?.click() }, waited[0].id) }); }
+  expect(waited.length === 2, ctx, "väntar på kund", `${waited.length} uppgifter väntar, förväntat 2`);
+  if (waited.find(x => x.id !== "t11")) { waited[0] = waited.find(x => x.id !== "t11"); await step(ctx, "öppna väntande uppgift", async p => { await p.evaluate(id => { document.querySelector(`[data-open="${id}"]`)?.click() }, waited[0].id) }); }
   await page.keyboard.press("Escape");
   await step(ctx, "flytta öppen", async p => { const b = p.locator(".nowc [data-ia^='flytta']"); if (!(await b.count())) return; await b.click() });
   await step(ctx, "flytta till imorgon", async p => { const b = p.locator(".ia [data-iam]"); if (!(await b.count())) return; await b.first().click() });
@@ -183,12 +207,58 @@ async function runFlows(browser, view, theme) {
   await login(ctx, "kevin@test.se");
   await step(ctx, "kevin start", async p => { await p.waitForSelector(".st-h") });
   if ((await db(page)).some(x => x.data.asks && x.data.asks.Kevin === "Natalie")) expect((await page.locator("text=Fråga från Natalie").count()) > 0, ctx, "fråga till Kevin", "Frågan från Natalie syns inte i Kevins dag");
-  await step(ctx, "kevin eskalerar", async p => { const r = p.locator('[data-pick$="|t5"]'); if (await r.count()) await r.click(); await p.click(".nowc .v"); await p.click("#escOpen"); await p.click("[data-er='Omfattning']"); await p.fill("#escT", "Kunden vill lägga till en film"); await p.click("#escS") });
+  await step(ctx, "kevin eskalerar", async p => { await p.click("[data-v='veckor']"); await p.evaluate(() => document.querySelector('[data-open="t5"]')?.click()); await p.waitForTimeout(300); await p.click("#escOpen"); await p.selectOption("#escR", "Omfattning"); await p.fill("#escT", "Kunden vill lägga till en film"); await p.click("#escS") });
   await page.keyboard.press("Escape");
-  await login(ctx, "natalie@test.se");
+  await login(ctx, "natalie@test.se"); await page.click("[data-v='start']"); await page.waitForTimeout(300);
   await step(ctx, "natalie ser eskalering", async p => { if (!(await p.locator("text=Kevin har eskalerat").count())) throw new Error("Eskaleringen syns inte hos Natalie") });
   await login(ctx, "jakob@test.se");
   await step(ctx, "jakob utan uppgifter", async p => { await p.waitForSelector(".st-h") });
+  await step(ctx, "jakob lägger till egen", async p => { await p.click("#eNew"); await p.fill("#nT", "Jakobs egen uppgift"); await p.click("#nS") });
+  expect((await page.locator(".nowc", { hasText: "Jakobs egen uppgift" }).count()) === 1, ctx, "jakob lägger till egen", "Jakobs egna uppgift syns inte i Gör nu");
+  // panelen: ändra allt
+  await login(ctx, "natalie@test.se");
+  const open_ = async id => { await page.click("[data-v='veckor']"); await page.evaluate(id => document.querySelector(`[data-open="${id}"]`)?.click(), id); await page.waitForTimeout(350) };
+  await open_("t3");
+  await step(ctx, "panel öppen", async p => { if (!(await p.$("#thread .hcard"))) throw new Error("Panelen öppnas inte") });
+  await step(ctx, "byt ansvarig", async p => { await p.selectOption("#fO", "Kevin") });
+  expect((await task(page, "t3")).who?.[0] === "Kevin", ctx, "byt ansvarig", "Ansvarig sparades inte");
+  await step(ctx, "byt ordning", async p => { await p.selectOption("#fP", "1") });
+  expect((await task(page, "t3")).prio === 1, ctx, "byt ordning", "Ordningen sparades inte");
+  await step(ctx, "byt dag", async p => { await p.fill("#fD", add(2)) });
+  expect((await task(page, "t3")).due === add(2), ctx, "byt dag", "Dagen sparades inte");
+  await step(ctx, "sätt viktigt datum", async p => { await p.selectOption("#fH", "Leverans"); await p.waitForSelector("#fHD"); await p.fill("#fHD", add(8)) });
+  expect((await task(page, "t3")).hp?.date === add(8), ctx, "sätt viktigt datum", "Det viktiga datumet sparades inte");
+  await step(ctx, "byt namn på uppgiften", async p => { await p.fill("#fT", "Boka feedbackmöte med kunden"); await p.press("#fT", "Enter") });
+  expect((await task(page, "t3")).title === "Boka feedbackmöte med kunden", ctx, "byt namn", "Nytt namn sparades inte");
+  await step(ctx, "lägg till punkt", async p => { await p.fill("#fN", "Ny punkt från panelen"); await p.press("#fN", "Enter") });
+  await step(ctx, "ta bort punkt", async p => { const b = p.locator("#thread [data-dl]").last(); await b.click() });
+  await step(ctx, "lägg till bakgrund", async p => { await p.click("#fXe"); await p.fill("#fX", "Läs mer: https://drive.google.com/x"); await p.click("#fXs") });
+  expect(/drive/.test((await task(page, "t3")).desc || ""), ctx, "bakgrund", "Bakgrunden sparades inte");
+  await step(ctx, "ta bort uppgift fråga", async p => { await p.click("#fDel"); if (!(await p.locator("#fDelY:visible").count())) throw new Error("Bekräftelsen visas inte") });
+  await page.keyboard.press("Escape");
+  await open_("t11");
+  await step(ctx, "svar mottaget", async p => { await p.click("#wDone") });
+  expect(!(await task(page, "t11")).wait?.on, ctx, "svar mottaget", "Uppgiften väntar fortfarande");
+  await page.keyboard.press("Escape");
+  // uppföljning
+  await page.click("[data-v='start']"); await page.waitForTimeout(300);
+  await step(ctx, "uppföljning i dagen", async p => { const r = p.locator('[data-pick^="t10|"],[data-pick*="t10"]'); if (!(await r.count()) && !(await p.locator(".fcard").count())) throw new Error("Uppföljningen syns inte i dagen"); if (await r.count()) await r.first().locator(".circ").click() });
+  await step(ctx, "uppföljning klar", async p => { const f = p.locator("[data-ff] .ffi"); if (!(await f.count())) { const ok = p.locator("[data-fok]"); if (await ok.count()) await ok.first().click() } await p.fill("[data-ff] .ffi", "Kunden har svarat"); await p.click("[data-ff] [data-fs]") });
+  // två veckor och historik
+  await step(ctx, "två veckor filter", async p => { await p.click("[data-v='veckor']"); await p.selectOption("#pfSel", "Kevin") });
+  await step(ctx, "datum att spika", async p => { await p.fill("#sN", "Kund Beta – datum för leverans"); await p.press("#sN", "Enter"); await p.locator("[data-sk]").first().click() });
+  await step(ctx, "historik sök", async p => { await p.click("[data-v='historik']"); await p.fill("#hQ", "Iota"); if (!(await p.locator(".hrow").count())) throw new Error("Sökningen hittar inte den klara uppgiften") });
+  await step(ctx, "teamet visa person", async p => { await p.click("[data-v='start']"); const b = p.locator("[data-tf]").first(); if (await b.count()) await b.click() });
+  await step(ctx, "kommande öppnar uppgift", async p => { await p.click("[data-v='start']"); const e = p.locator(".ev").first(); if (await e.count()) { await e.click(); if (!(await p.locator("#thread .hcard").count())) throw new Error("Klick på kommande öppnar inte uppgiften") } });
+  await page.keyboard.press("Escape");
+  await step(ctx, "byt lösenord", async p => { await p.click("#bMe"); await p.click("#mPw"); await p.fill("#pw1", "kort"); await p.fill("#pw2", "kort"); await p.click("#pwF [type=submit]"); if (!(await p.locator("#pwM .err").count())) throw new Error("För kort lösenord godtas") });
+  await page.keyboard.press("Escape"); await page.mouse.click(5, 300);
+  await step(ctx, "logga ut", async p => { await p.click("#bMe"); await p.click("#mOut"); await p.waitForSelector("#lf", { timeout: 3000 }) });
+  await step(ctx, "fel lösenord", async p => { await p.fill("#lE", "natalie@test.se"); await p.fill("#lP", "fel"); await p.click("#lB"); await p.waitForTimeout(300); if (!(await p.textContent("#lX")).trim()) throw new Error("Inget felmeddelande vid fel lösenord") });
+  // dagsavslut efter kl. 15
+  await page.clock.setFixedTime(new Date(TODAY + "T16:30:00"));
+  await login(ctx, "natalie@test.se");
+  await step(ctx, "avsluta dagen", async p => { const b = p.locator("[data-eodall]"); if (!(await b.count())) throw new Error("Avsluta dagen visas inte efter kl. 15"); await b.click() });
   await context.close();
 }
 async function p_open(ctx, id) { await ctx.page.evaluate(id => { const e = document.querySelector(`[data-open="${id}"],[data-pick$="${id}"] .v,[data-tid="${id}"] .v`); e && e.click() }, id); await ctx.page.waitForTimeout(400) }
