@@ -115,8 +115,23 @@ async function audit(page, where) {
       if (f.type === "date" && +getComputedStyle(f).opacity > 0.2) add("Datumfält i fel format", `Ett datumfält visas som mm/dd/åååå`);
       const lab = f.getAttribute("aria-label") || f.placeholder || (f.closest("label") && f.closest("label").innerText.trim()) || (f.closest(".frow") && f.closest(".frow").innerText.trim()) || (f.previousElementSibling && f.previousElementSibling.innerText);
       if (!lab && f.type !== "date") add("Fält utan rubrik", `${f.tagName.toLowerCase()}#${f.id}`);
+      // skrivfält: hela texten ska synas, och fält för meningar ska ha plats för flera rader
+      const fr = f.getBoundingClientRect(), nm = f.id ? "#" + f.id : (lab || f.className || "fält").toString().slice(0, 40);
+      if (f.tagName === "INPUT" && /^(text|search|)$/.test(f.type) && f.value && f.scrollWidth > f.clientWidth + 2) add("Texten syns inte", `Fältet ${nm} rullar i sidled, början av texten är dold`);
+      if (f.tagName === "TEXTAREA" && f.id !== "mT" && !f.closest(".paste")) {
+        if (f.scrollHeight > f.clientHeight + 4 && f.clientHeight < innerHeight * 0.5) add("Texten syns inte", `Fältet ${nm} visar inte hela texten`);
+        if (!f.classList.contains("one") && fr.height < 70) add("Skrivfältet är en smal rad", `Fältet ${nm} är ${Math.round(fr.height)}px högt`);
+        if (fr.width < 240) add("Skrivfältet är för smalt", `Fältet ${nm} är ${Math.round(fr.width)}px brett`);
+      }
     });
     clickables.forEach(e => { const t = (e.innerText || "").trim(); if (t && t.length <= 1 && !e.getAttribute("aria-label")) add("Knapp utan namn", `"${t}"`) });
+    // sidhuvudet: logga och meny på samma rad
+    const lg = document.querySelector(".top .logo"), av = document.getElementById("bMe");
+    if (lg && av && vis(av) && Math.abs(lg.getBoundingClientRect().top - av.getBoundingClientRect().top) > 12) add("Sidhuvudet bryts", "Menyknappen hamnar på en egen rad under loggan");
+    // aviseringen får inte täcka knappar, fält eller det man arbetar med
+    const tst = document.getElementById("toast");
+    if (tst && !tst.hidden && tst.offsetParent) { const tr = tst.getBoundingClientRect();
+      [...document.querySelectorAll("#main button,#main input,#main select,#main textarea,#thread button,#thread input,#thread select,#thread textarea,.top button,label.chip,.datebtn,.datefld")].filter(e => vis(e) && !tst.contains(e)).forEach(e => { const r = e.getBoundingClientRect(); const ox = Math.min(r.right, tr.right) - Math.max(r.left, tr.left), oy = Math.min(r.bottom, tr.bottom) - Math.max(r.top, tr.top); if (ox > 4 && oy > 4) add("Aviseringen täcker", `"${label(e)}"`) }); }
     // för många val på en gång
     const th = document.getElementById("thread");
     if (th && vis(th)) { const n = [...th.querySelectorAll("button,select,input,textarea,a")].filter(e => vis(e) && !covered(e)).length; if (n > 34) add("För många val", `Panelen visar ${n} knappar och fält samtidigt`) }
@@ -157,6 +172,7 @@ async function deadClicks(ctx, scopeSel, name) {
   }
 }
 
+const LONG = "Ringde kunden och gick igenom feedbacken punkt för punkt. De vill byta musik i film två, korta introt med tre sekunder och lägga till logga i slutet. Skickar ny version på fredag.";
 async function runFlows(browser, view, theme) {
   const tag = `${view.name}-${theme}`;
   const context = await browser.newContext({ ...(view.device ? devices[view.device] : { viewport: view.size }), deviceScaleFactor: 1 });
@@ -169,15 +185,16 @@ async function runFlows(browser, view, theme) {
   const page = await context.newPage(); const errs = [];
   page.on("pageerror", e => errs.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/ERR_FAILED|Failed to load resource/.test(m.text())) errs.push(m.text()) });
   page.on("popup", p => p.close().catch(() => { }));
-  const ctx = { page, errs, tag, noShots: theme !== "bild" };
+  const ctx = { page, errs, tag, noShots: theme !== "bild" && view.name !== "laptop" };
   await page.goto(base); await page.waitForTimeout(700);
   await step(ctx, "inloggning", async p => { if (!(await p.$("#lf"))) throw new Error("Inloggningen visas inte") });
   await login(ctx, "natalie@test.se");
   await step(ctx, "start", async p => { await p.waitForSelector(".nowc", { timeout: 3000 }) });
   if (theme === "bild" && view.name === "laptop") { await deadClicks(ctx, ".nowc", "Gör nu-kortet"); await p_open(ctx, "t3"); await deadClicks(ctx, "#thread", "Uppgiftspanelen"); await page.evaluate(x => { localStorage.mockdb = x }, s); await page.reload(); await page.waitForTimeout(700); }
   await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); const n = await p.locator(".nf:visible").count(); if (n !== 1) throw new Error(`Anteckningsrutan visas ${n} gånger`) });
-  await step(ctx, "spara anteckning", async p => { await p.fill(".nf .nfi", "Klart enligt plan"); await p.click(".nf [data-ns]") });
-  await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", "Godkännande av manus") });
+  await step(ctx, "skriv lång anteckning", async p => { await p.fill(".nf .nfi", LONG) });
+  await step(ctx, "spara anteckning", async p => { await p.click(".nf [data-ns]") });
+  await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", LONG) });
   await step(ctx, "väntar på kund sparad", async p => { await p.click("[data-ias^='vantar']") });
   const waited = (await db(page)).filter(x => x.data.wait && x.data.wait.on === "kund");
   expect(waited.length === 2, ctx, "väntar på kund", `${waited.length} uppgifter väntar, förväntat 2`);
@@ -185,8 +202,10 @@ async function runFlows(browser, view, theme) {
   await page.keyboard.press("Escape");
   await step(ctx, "flytta öppen", async p => { const b = p.locator(".nowc [data-ia^='flytta']"); if (!(await b.count())) return; await b.click() });
   await step(ctx, "flytta till imorgon", async p => { const b = p.locator(".ia [data-iam]"); if (!(await b.count())) return; await b.first().click() });
-  await step(ctx, "kommentar öppen", async p => { const b = p.locator(".nowc [data-ia^='kommentera']"); if (!(await b.count())) return; await b.click(); await p.fill("#iaC", "Hinner du detta idag?"); await p.click("[data-iat='Kevin']") });
+  await step(ctx, "kommentar öppen", async p => { const b = p.locator(".nowc [data-ia^='kommentera']"); if (!(await b.count())) return; await b.click(); await p.fill("#iaC", LONG); await p.click("[data-iat='Kevin']") });
   await step(ctx, "kommentar skickad", async p => { const b = p.locator("[data-ias^='kommentera']"); if (!(await b.count())) return; await b.click() });
+  await step(ctx, "klar med lång text", async p => { const b = p.locator(".nowc [data-ia^='klar']"); if (!(await b.count())) return; await b.click(); await p.fill("#iaK", LONG) });
+  await step(ctx, "klar avbruten", async p => { const x = p.locator("[data-iax]"); if (await x.count()) await x.first().click() });
   await step(ctx, "lägg till aktivitet öppen", async p => { await p.click("#bNew") });
   await page.keyboard.press("Escape");
   await step(ctx, "lägg till kvällsaktivitet", async p => { await p.click("#bNew"); await p.fill("#nT", "Förbered frågor till ledningsmötet"); await p.click("#nS2 [data-s='kvall']"); await p.click("#nS") });
@@ -206,8 +225,9 @@ async function runFlows(browser, view, theme) {
   expect(my && my.data.who[0] === "Kevin" && my.data.hp, ctx, "skapa dagens TO DO", "Uppgiften sparades inte med rätt ansvarig och hållpunkt");
   await login(ctx, "kevin@test.se");
   await step(ctx, "kevin start", async p => { await p.waitForSelector(".st-h") });
-  if ((await db(page)).some(x => x.data.asks && x.data.asks.Kevin === "Natalie")) expect((await page.locator("text=Fråga från Natalie").count()) > 0, ctx, "fråga till Kevin", "Frågan från Natalie syns inte i Kevins dag");
-  await step(ctx, "kevin eskalerar", async p => { await p.click("[data-v='veckor']"); await p.evaluate(() => document.querySelector('[data-open="t5"]')?.click()); await p.waitForTimeout(300); await p.click("#escOpen"); await p.selectOption("#escR", "Omfattning"); await p.fill("#escT", "Kunden vill lägga till en film"); await p.click("#escS") });
+  if ((await db(page)).some(x => x.data.asks && x.data.asks.Kevin === "Natalie")) expect((await page.locator("text=Natalie frågar").count()) > 0, ctx, "fråga till Kevin", "Frågan från Natalie syns inte i Kevins dag");
+  await step(ctx, "kevin eskalerar", async p => { await p.click("[data-v='veckor']"); await p.evaluate(() => document.querySelector('[data-open="t5"]')?.click()); await p.waitForTimeout(300); await p.click("#escOpen"); await p.selectOption("#escR", "Omfattning"); await p.fill("#escT", LONG) });
+  await step(ctx, "kevin skickar eskalering", async p => { await p.click("#escS") });
   await page.keyboard.press("Escape");
   await login(ctx, "natalie@test.se"); await page.click("[data-v='start']"); await page.waitForTimeout(300);
   await step(ctx, "natalie ser eskalering", async p => { if (!(await p.locator("text=Kevin har eskalerat").count())) throw new Error("Eskaleringen syns inte hos Natalie") });
@@ -230,9 +250,11 @@ async function runFlows(browser, view, theme) {
   expect((await task(page, "t3")).hp?.date === add(8), ctx, "sätt viktigt datum", "Det viktiga datumet sparades inte");
   await step(ctx, "byt namn på uppgiften", async p => { await p.fill("#fT", "Boka feedbackmöte med kunden"); await p.press("#fT", "Enter") });
   expect((await task(page, "t3")).title === "Boka feedbackmöte med kunden", ctx, "byt namn", "Nytt namn sparades inte");
-  await step(ctx, "lägg till punkt", async p => { await p.fill("#fN", "Ny punkt från panelen"); await p.press("#fN", "Enter") });
+  await step(ctx, "skriv lång punkt", async p => { await p.fill("#fN", LONG) });
+  await step(ctx, "lägg till punkt", async p => { await p.press("#fN", "Enter") });
   await step(ctx, "ta bort punkt", async p => { const b = p.locator("#thread [data-dl]").last(); await b.click() });
-  await step(ctx, "lägg till bakgrund", async p => { await p.click("#fXe"); await p.fill("#fX", "Läs mer: https://drive.google.com/x"); await p.click("#fXs") });
+  await step(ctx, "lägg till bakgrund", async p => { await p.click("#fXe"); await p.fill("#fX", LONG + " Läs mer: https://drive.google.com/x") });
+  await step(ctx, "spara bakgrund", async p => { await p.click("#fXs") });
   expect(/drive/.test((await task(page, "t3")).desc || ""), ctx, "bakgrund", "Bakgrunden sparades inte");
   await step(ctx, "ta bort uppgift fråga", async p => { await p.click("#fDel"); if (!(await p.locator("#fDelY:visible").count())) throw new Error("Bekräftelsen visas inte") });
   await page.keyboard.press("Escape");
@@ -243,7 +265,8 @@ async function runFlows(browser, view, theme) {
   // uppföljning
   await page.click("[data-v='start']"); await page.waitForTimeout(300);
   await step(ctx, "uppföljning i dagen", async p => { const r = p.locator('[data-pick^="t10|"],[data-pick*="t10"]'); if (!(await r.count()) && !(await p.locator(".fcard").count())) throw new Error("Uppföljningen syns inte i dagen"); if (await r.count()) await r.first().locator(".circ").click() });
-  await step(ctx, "uppföljning klar", async p => { const f = p.locator("[data-ff] .ffi"); if (!(await f.count())) { const ok = p.locator("[data-fok]"); if (await ok.count()) await ok.first().click() } await p.fill("[data-ff] .ffi", "Kunden har svarat"); await p.click("[data-ff] [data-fs]") });
+  await step(ctx, "uppföljning klar", async p => { const f = p.locator("[data-ff] .ffi"); if (!(await f.count())) { const ok = p.locator("[data-fok]"); if (await ok.count()) await ok.first().click() } await p.fill("[data-ff] .ffi", LONG) });
+  await step(ctx, "uppföljning sparad", async p => { await p.click("[data-ff] [data-fs]") });
   // två veckor och historik
   await step(ctx, "två veckor filter", async p => { await p.click("[data-v='veckor']"); await p.selectOption("#pfSel", "Kevin") });
   await step(ctx, "datum att spika", async p => { await p.fill("#sN", "Kund Beta – datum för leverans"); await p.press("#sN", "Enter"); await p.locator("[data-sk]").first().click() });

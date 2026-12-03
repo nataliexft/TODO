@@ -16,4 +16,4 @@ node ux-agent.js          # alla skärmar och lägen
 node ux-agent.js --snabb  # bara bildläget
 ```
 
-Resultatet hamnar i `tests/out/rapport.md` med skärmbilder. All testdata är påhittad.
+Resultatet hamnar i `tests/out/rapport.md` med skärmbilder (laptop i alla tre lägen, stor skärm och mobil i bildläget). All testdata är påhittad. Agent 2 kontrollerar också att hela texten syns i varje skrivfält, att aviseringar inte täcker knappar och att sidhuvudet inte bryts.
