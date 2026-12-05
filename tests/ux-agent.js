@@ -245,10 +245,21 @@ async function runFlows(browser, view, theme) {
   await page.keyboard.press("Escape");
   await step(ctx, "meny och tema", async p => { await p.click("#bMe"); await p.click("[data-tm='mork']"); await p.click("[data-tm='" + theme + "']") });
   await page.keyboard.press("Escape"); await page.mouse.click(5, 300);
+  const reply = { tasks: [{ dup: "", client: "Kund My", title: "Boka logistik inför inspelning", prio: 2, ansvarig: "Kevin", med: [], due: TODAY, dueText: "", slot: "", hp: { type: "Inspelning", date: add(5), time: "09.00", label: "Inspelning" }, desc: "", items: ["Boka transport och utrustning."] }], spika: [] };
+  // Med Claude-nyckel (laptop och stor skärm): ett klick ska räcka. Utan nyckel (mobil): kopiera och klistra in, med tydliga steg.
+  const aiOn = view.name !== "mobil";
+  await page.route("**/functions/v1/skapa-todo", async r => { if (r.request().method() === "GET") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ready: aiOn }) }); await new Promise(z => setTimeout(z, 400)); r.fulfill({ contentType: "text/plain", body: "```json\n" + JSON.stringify(reply) + "\n```" }) });
   await step(ctx, "skapa dagens TO DO", async p => {
-    await p.click("[data-v='start']"); await p.click("#bMorning"); await p.fill("#mT", "kund alfa: boka logistik inför inspelningen"); await p.click("#mP");
-    const reply = { tasks: [{ dup: "", client: "Kund My", title: "Boka logistik inför inspelning", prio: 2, ansvarig: "Kevin", med: [], due: TODAY, dueText: "", slot: "", hp: { type: "Inspelning", date: add(5), time: "09.00", label: "Inspelning" }, desc: "", items: ["Boka transport och utrustning."] }], spika: [] };
-    await p.fill("#mR", "```json\n" + JSON.stringify(reply) + "\n```"); await p.click("#mL"); await p.click("#mSave"); await p.waitForTimeout(600);
+    await p.click("[data-v='start']"); await p.click("#bMorning"); await p.waitForTimeout(300); await p.fill("#mT", "kund alfa: boka logistik inför inspelningen");
+    if (aiOn) {
+      if ((await p.textContent("#mP")).trim() !== "Skapa uppgifterna") throw new Error("Knappen säger inte Skapa uppgifterna fast Claude-nyckeln finns");
+      await p.click("#mP"); await p.waitForTimeout(100); if (!(await p.locator("#mP[disabled]").count())) throw new Error("Ingen synlig återkoppling medan Claude arbetar");
+      await p.waitForSelector("#mSave", { timeout: 5000 }).catch(() => { throw new Error("Med ett klick på Skapa uppgifterna kommer inga uppgifter fram") });
+    } else {
+      await p.click("#mP"); await p.waitForSelector(".paste .steps", { timeout: 3000 }).catch(() => { }); if ((await p.locator(".paste .steps li").count()) !== 3) throw new Error("Stegen för vad man gör i Claude syns inte efter Kopiera till Claude (status: " + (await p.textContent("#mS")) + ")");
+      await p.fill("#mR", "```json\n" + JSON.stringify(reply) + "\n```"); await p.dispatchEvent("#mR", "paste"); await p.waitForTimeout(300); if (!(await p.locator("#mSave").count())) throw new Error("Svaret från Claude läses inte in direkt när det klistras in");
+    }
+    await p.click("#mSave"); await p.waitForTimeout(600);
   });
   const my = (await db(page)).find(x => x.data.client === "Kund My");
   expect(my && my.data.who[0] === "Kevin" && my.data.hp, ctx, "skapa dagens TO DO", "Uppgiften sparades inte med rätt ansvarig och hållpunkt");
@@ -398,7 +409,7 @@ async function runReliability(browser) {
     await N.evaluate(([d]) => { const s = JSON.parse(localStorage.mockdb); s.docs.push({ col: "uppg", id: "old1", updated_at: new Date().toISOString(), data: { client: "Övrigt", title: "Ofärdig från igår", who: ["Natalie"], due: d, prio: 2, items: { i1: { text: "Gör klart", done: false, order: 1 } }, done: false, asks: {}, wait: {} } }); s.docs.push({ col: "uppg", id: "old2", updated_at: new Date().toISOString(), data: { client: "Övrigt", title: "Klar igår", who: ["Natalie"], due: d, prio: 2, items: {}, done: true, doneAt: new Date().toISOString(), asks: {}, wait: {} } }); localStorage.mockdb = JSON.stringify(s) }, [add(-1)]);
     await N.reload(); await N.waitForTimeout(1200);
     const o1 = await tk("old1"), o2 = await tk("old2");
-    if (o1.due !== TODAY) fail("En ofärdig uppgift från igår flyttades inte till idag");
+    { const wdN = new Date(TODAY + "T12:00").getDay(), WD = wdN === 6 ? add(2) : wdN === 0 ? add(1) : TODAY; if (o1.due !== WD) fail("En ofärdig uppgift från igår flyttades inte till " + (WD === TODAY ? "idag" : "nästa arbetsdag")) }
     if (!(o1.moves >= 1)) fail("Flytten till idag räknades inte");
     if (o2.due !== add(-1)) fail("En klar uppgift flyttades fast den var klar");
     // 10. Ta bort uppgift: borta överallt och loggad

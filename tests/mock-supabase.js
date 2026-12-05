@@ -21,7 +21,7 @@
     if(!r){r={col:p.p_col,id:p.p_id,data:{},updated_at:now};store.docs.push(r)}
     r.data=n==="doc_set"?merge({},p.p_data):merge(r.data,p.p_patch);r.updated_at=now;save(store);return Promise.resolve({data:null,error:null})},
   channel(){const c={on(ev,filter,cb){if(cb)cbs.push(cb);return c},subscribe(){return c}};return c},
-  auth:{async getSession(){return{data:{session:sess()}}},
+  auth:{async getSession(){const s=sess();return{data:{session:s?{access_token:"test-token",...s}:null}}},
     async signInWithPassword({email,password}){if(password!=="pw")return{error:{message:"bad"}};localStorage.setItem("mocksess",JSON.stringify({user:{id:"uid-"+email,email}}));return{error:null}},
     async updateUser(){return{error:null}},async signOut(){localStorage.removeItem("mocksess");sessionStorage.removeItem("mocksess")}}}}};
 })();
