@@ -873,6 +873,7 @@ const hpName=h=>h.label||h.type||"Hållpunkt";
 let nowPick="",showDone=false,teamFocus="",hq="",hp2="";
 let seen=new Set();try{seen=new Set(JSON.parse(localStorage.getItem("xft-seen")||"[]"))}catch(e){}
 const markSeen=id=>{if(!id||seen.has(id))return;seen.add(id);try{localStorage.setItem("xft-seen",JSON.stringify([...seen].slice(-400)))}catch(e){}};
+const byOther=t=>t.kind==="aktivitet"&&t.createdBy&&t.createdBy!==me&&t.createdBy!=="Automatiskt"&&TEAM.includes(t.createdBy)?t.createdBy:"";
 const isNew=t=>t.createdBy&&t.createdBy!==me&&t.createdBy!=="Automatiskt"&&daysSince(t.created)<=1&&!seen.has(t.id);
 
 /* allt en person ska göra idag, i rätt ordning */
@@ -933,6 +934,7 @@ function nowCard(x){const t=x.t;markSeen(t.id);
   const isReply=x.type==="ask"&&(t.replied||{})[me]===x.from;const ctx0=x.type==="ask"&&askTxt?`<div class="ctx">${esc(x.from)} ${isReply?"har svarat":"frågar"}:</div><div class="wq">${esc(askTxt)}</div>`:x.type!=="task"&&m.s?`<div class="ctx">${esc(m.s)}${x.type==="esc"&&t.esc.text?":":""}</div>${x.type==="esc"&&t.esc.text?`<div class="wq">${esc(t.esc.text)}</div>`:""}`:(t.esc&&t.esc.on?`<div class="ctx">${t.esc.by===me?"Du har eskalerat till Natalie":"Eskalerad till Natalie"}${t.esc.text?":":""}</div>${t.esc.text?`<div class="wq">${esc(t.esc.text)}</div>`:""}`:"");const ctx=ctx0?`<div class="msgb">${ctx0}</div>`:"";
   const single=it.length===1&&stripDot(it[0].text)===stripDot(t.title);
   return`<div class="gcard nowc" data-tid="${esc(t.id)}">${ctx}<div class="k">${esc(t.client)}</div><div class="v" data-open="${esc(t.id)}">${esc(t.title||"Vad ska göras?")}</div>
+  ${byOther(t)?`<div class="when2">Tillagd av ${esc(byOther(t))}</div>`:""}
   ${h?`<div class="when">${esc(hpName(h))} ${esc(dfull(h.date).toLowerCase())}${h.time?", kl. "+esc(h.time):""}, ${esc(relDays(h.date))}</div>`:t.dueText?`<div class="when">${esc(t.dueText)}</div>`:""}
   ${(t.moves||0)>=2?`<div class="when">Flyttad ${t.moves} gånger</div>`:""}
   ${it.length>1?`<div class="when2">${klaraTxt(d,it.length)}</div>`:""}
@@ -963,7 +965,7 @@ function bindActs(R){
       iaDone();try{await log(t.id,text,"comment",{mentions:[...tg]});if(Object.keys(asks).length)await db.doc("uppg/"+t.id).update({asks,replied});toast(tg.size?(wasAsked&&tg.has(wasAsked)?"Svaret är skickat till "+wasAsked+".":"Frågan är skickad. Den hamnar i "+[...tg].map(gen).join(" och ")+" dag."):"Kommentaren är sparad.")}catch(x){console.error(x);say("Kommentaren skickades inte. Försök igen.")}}});
 }
 function sRow(x,cls){const t=x.t,m=metaOf(x);
-  return`<div class="gcard srow${cls||""}" data-tid="${esc(t.id)}" data-pick="${esc(entryKey(x))}"><button class="circ" data-circ="${esc(entryKey(x))}" aria-label="Markera som klar: ${esc(showTitle(t))}"></button><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(x.type==="follow"?(t.title||fWhat(x.e)):showTitle(t))}</div>${m.s?`<div class="m${m.b?" b":""}">${esc(x.type==="orphan"?"Saknar ansvarig":m.s)}</div>`:""}${x.type==="orphan"?`<button class="rowbtn" data-oa="ansvarig|${esc(t.id)}">Välj ansvarig</button>`:""}</div></div>`}
+  return`<div class="gcard srow${cls||""}" data-tid="${esc(t.id)}" data-pick="${esc(entryKey(x))}"><button class="circ" data-circ="${esc(entryKey(x))}" aria-label="Markera som klar: ${esc(showTitle(t))}"></button><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(x.type==="follow"?(t.title||fWhat(x.e)):showTitle(t))}</div>${byOther(t)?`<div class="m">Tillagd av ${esc(byOther(t))}</div>`:""}${m.s&&!(byOther(t)&&/^Ny från/.test(m.s))?`<div class="m${m.b?" b":""}">${esc(x.type==="orphan"?"Saknar ansvarig":m.s)}</div>`:""}${x.type==="orphan"?`<button class="rowbtn" data-oa="ansvarig|${esc(t.id)}">Välj ansvarig</button>`:""}</div></div>`}
 function heavySet(){const c=TEAM.map(p=>({p,k:dayEntries(p).filter(x=>x.type==="task"||x.type==="follow").length})).filter(x=>x.k>0);const avg=c.length?c.reduce((a,x)=>a+x.k,0)/c.length:0;return new Set(c.filter(x=>x.k>=6&&(c.length===1?x.k>=8:x.k>=avg*1.5)).map(x=>x.p))}
 function teamPanel(){
   const mine=new Set(dayEntries(me).map(x=>x.t.id)),soon=new Set(hpList(14).map(t=>t.id));

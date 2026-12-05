@@ -37,6 +37,8 @@ module.exports = function seedReal(TODAY, add) {
   T({ client: "Tandvårdshuset", title: "Klipp teaser", prio: 2, who: ["Jakob"], createdBy: "Jakob", items: I("Klipp en teaser på 15 sekunder.") });
   T({ client: "Övrigt", title: "Service av kamerahus och objektiv", prio: 2, who: ["Petrus"], createdBy: "Petrus", items: I("Lämna in kamerahus B.") });
   T({ client: "Bageri Solgläntan", title: "Ljussättningsplan för bageriet", prio: 1, who: ["Petrus"], createdBy: "Petrus", items: I("Gör ljusskiss.") });
+  // lagd av Jakob åt Natalie med + Ny uppgift
+  T({ client: "Övrigt", title: "Boka lokal för julfika", prio: 2, who: ["Natalie"], createdBy: "Jakob", kind: "aktivitet", created: ago(1.5), items: I("Boka lokal för julfika.") });
   // utan ansvarig
   T({ client: "Hotell Strandviken", title: "Lägg in textskylt på film tre", prio: 2, who: [], items: I("Lägg in textskylt.") });
   T({ client: "Fastighets AB Norrgården", title: "Beställ drönarfilmning", prio: 2, who: [], due: add(1), items: I("Kontrollera tillstånd.") });

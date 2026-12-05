@@ -448,6 +448,7 @@ async function runReal(browser, view, theme) {
   for (const who of ["natalie", "kevin", "martin", "jakob", "petrus"]) {
     await login(ctx, who + "@test.se");
     await step(ctx, `${who} start`, async p => { await p.waitForSelector("#main", { timeout: 3000 }) });
+    if (who === "natalie") { await page.waitForSelector(".st-h", { timeout: 3000 }).catch(() => { }); await page.waitForTimeout(300) } if (who === "natalie") expect((await page.locator("#main", { hasText: "Tillagd av Jakob" }).count()) > 0, ctx, "uppgift från Jakob", "En uppgift som Jakob lagt in åt Natalie visar inte att den kommer från Jakob");
     await step(ctx, `${who} start nederst`, async p => { await p.evaluate(() => { const m = document.getElementById("main"); m.scrollTop = m.scrollHeight; window.scrollTo(0, document.body.scrollHeight) }) });
     if (who === "natalie" || who === "kevin") {
       for (const v of ["team", "veckor", "historik"]) await step(ctx, `${who} ${v}`, async p => { await p.click(`[data-v='${v}']`); await p.evaluate(() => { document.getElementById("main").scrollTop = 0 }) });
