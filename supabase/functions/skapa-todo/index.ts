@@ -1,11 +1,11 @@
 // Skapa dagens TO DO med ett klick.
 // Tar emot listan från verktyget, skickar den till Claude och strömmar tillbaka svaret.
 // Claude-nyckeln ligger som hemlighet i Supabase (ANTHROPIC_API_KEY) och syns aldrig i webbläsaren.
-// Bara inloggade personer i teamet med namnet Natalie får använda funktionen.
+// Bara inloggade personer i teamet som får skapa dagens TO DO (Natalie och Jakob) kan använda funktionen.
 import Anthropic from "npm:@anthropic-ai/sdk";
 
 const MODEL = "claude-opus-5-5";
-const ALLOWED = ["Natalie"];
+const ALLOWED = ["Natalie", "Jakob"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

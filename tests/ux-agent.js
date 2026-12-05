@@ -264,7 +264,7 @@ async function runFlows(browser, view, theme) {
   const my = (await db(page)).find(x => x.data.client === "Kund My");
   expect(my && my.data.who[0] === "Kevin" && my.data.hp, ctx, "skapa dagens TO DO", "Uppgiften sparades inte med rätt ansvarig och hållpunkt");
   await login(ctx, "kevin@test.se");
-  await step(ctx, "kevin start", async p => { await p.waitForSelector(".st-h") });
+  await step(ctx, "kevin start", async p => { await p.waitForSelector(".st-h"); if (await p.locator("#bMorning").count()) throw new Error("Kevin ser Skapa dagens TO DO, men bara Natalie och Jakob ska göra det") });
   if ((await db(page)).some(x => x.data.asks && x.data.asks.Kevin === "Natalie")) expect((await page.locator("text=Natalie frågar").count()) > 0, ctx, "fråga till Kevin", "Frågan från Natalie syns inte i Kevins dag");
   await step(ctx, "kevin eskalerar", async p => { await p.click("[data-v='veckor']"); await p.evaluate(() => document.querySelector('[data-open="t5"]')?.click()); await p.waitForTimeout(300); await p.click("#escOpen"); await p.selectOption("#escR", "Omfattning"); await p.fill("#escT", LONG) });
   await step(ctx, "kevin skickar eskalering", async p => { await p.click("#escS") });
@@ -272,7 +272,7 @@ async function runFlows(browser, view, theme) {
   await login(ctx, "natalie@test.se"); await page.click("[data-v='start']"); await page.waitForTimeout(300);
   await step(ctx, "natalie ser eskalering", async p => { if (!(await p.locator("text=Kevin har eskalerat").count())) throw new Error("Eskaleringen syns inte hos Natalie") });
   await login(ctx, "jakob@test.se");
-  await step(ctx, "jakob utan uppgifter", async p => { await p.waitForSelector(".st-h") });
+  await step(ctx, "jakob utan uppgifter", async p => { await p.waitForSelector(".st-h"); if (!(await p.locator("#bMorning").count())) throw new Error("Jakob ser inte Skapa dagens TO DO") });
   await step(ctx, "jakob lägger till egen", async p => { await p.click("#eNew"); await p.fill("#nT", "Jakobs egen uppgift"); await p.click("#nS") });
   expect((await page.locator(".nowc", { hasText: "Jakobs egen uppgift" }).count()) === 1, ctx, "jakob lägger till egen", "Jakobs egna uppgift syns inte i Gör nu");
   // panelen: ändra allt

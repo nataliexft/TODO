@@ -350,9 +350,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;font-weight:600}
 body{background:#2c0710}
 .silk{display:none}
 .bgwrap{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#3b0b17}
-.bgimg{position:absolute;inset:-60px;background-size:cover;background-position:center;transition:filter .3s}
+.bgimg{position:absolute;inset:0;background-size:cover;background-position:center;transition:filter .3s}
 .bgshade{position:absolute;inset:0;background:transparent}
-body.m-mork .bgimg{filter:blur(70px) saturate(1.15)}
+body.m-mork .bgimg{inset:-60px;filter:blur(70px) saturate(1.15)}
 body.m-mork .bgshade{background:rgba(40,4,14,.45)}
 .app{display:grid;grid-template-columns:none;grid-template-rows:auto minmax(0,1fr);gap:14px;height:100%;padding:16px 24px 0;max-width:1320px;margin:0 auto}
 .app.wide{grid-template-columns:none}
@@ -612,7 +612,7 @@ body.m-ljus .fsel{background:rgba(53,16,26,.05)}
 .fcard .nacts .chip{padding:8px 14px}
 /* ljust läge */
 body.m-ljus{--ink:#35101a;--mute:rgba(53,16,26,.78);--soft:rgba(53,16,26,.66);--dim:rgba(53,16,26,.4);--line:rgba(53,16,26,.11);--rose:#8c1d33;--card:rgba(255,255,255,.72);--field:rgba(53,16,26,.05);--drawer:rgba(255,250,251,.96);--red:#b3203f;color:var(--ink)}
-body.m-ljus .bgimg{filter:blur(70px) saturate(.9)}
+body.m-ljus .bgimg{inset:-60px;filter:blur(70px) saturate(.9)}
 body.m-ljus .bgshade{background:rgba(255,246,248,.8)}
 body.m-ljus .gcard{box-shadow:0 1px 2px rgba(53,16,26,.06),inset 0 0 0 1px rgba(53,16,26,.06)}
 body.m-ljus .srow:hover{background:rgba(255,255,255,.9)}
@@ -725,6 +725,13 @@ body.m-ljus .addp textarea,body.m-ljus .addp input{background:transparent;border
  .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
  .top{flex-wrap:nowrap}
 }
+/* v12: kund och titel på egna rader, Kommande först på mobilen */
+.person .q .qk,.ev .ek{font-size:13px;font-weight:700;color:var(--rose)}
+.person .q .qv{color:var(--ink);font-weight:600;font-size:14px}
+.person .q{padding-left:0}
+.person .q::before{display:none}
+.risk{font-weight:600}
+@media (max-width:760px){.side2{display:flex;flex-direction:column}.side2>section:last-child{order:-1}}
 </style>
 </head>
 <body>
@@ -743,7 +750,7 @@ body.m-ljus .addp textarea,body.m-ljus .addp input{background:transparent;border
 <script src="config.js"></script>
 <script>
 {
-const CREATORS=["Natalie"];
+const CREATORS=["Natalie","Jakob"];
 const TEAM=["Natalie","Kevin","Martin","Jakob","Petrus"];
 const AUTO=["Natalie","Kevin"];
 const PL={1:"Gör först",2:"Gör sedan",3:"Gör sist"};
@@ -957,15 +964,15 @@ function bindActs(R){
 }
 function sRow(x,cls){const t=x.t,m=metaOf(x);
   return`<div class="gcard srow${cls||""}" data-tid="${esc(t.id)}" data-pick="${esc(entryKey(x))}"><button class="circ" data-circ="${esc(entryKey(x))}" aria-label="Markera som klar: ${esc(showTitle(t))}"></button><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(x.type==="follow"?(t.title||fWhat(x.e)):showTitle(t))}</div>${m.s?`<div class="m${m.b?" b":""}">${esc(x.type==="orphan"?"Saknar ansvarig":m.s)}</div>`:""}${x.type==="orphan"?`<button class="rowbtn" data-oa="ansvarig|${esc(t.id)}">Välj ansvarig</button>`:""}</div></div>`}
+function heavySet(){const c=TEAM.map(p=>({p,k:dayEntries(p).filter(x=>x.type==="task"||x.type==="follow").length})).filter(x=>x.k>0);const avg=c.length?c.reduce((a,x)=>a+x.k,0)/c.length:0;return new Set(c.filter(x=>x.k>=6&&(c.length===1?x.k>=8:x.k>=avg*1.5)).map(x=>x.p))}
 function teamPanel(){
   const mine=new Set(dayEntries(me).map(x=>x.t.id)),soon=new Set(hpList(14).map(t=>t.id));
   const ppl=TEAM.filter(p=>p!==me).map(p=>{const all=dayEntries(p).filter(x=>x.type==="task"||x.type==="follow"),es=all.filter(x=>!mine.has(x.t.id)&&!soon.has(x.t.id)),dn=doneToday().filter(t=>OWN(t)===p).length;return{p,es,kvar:all.length,dn}}).filter(x=>x.kvar+x.dn>0);
   if(!ppl.length)return`<section class="gcard pan"><h3>Teamet idag</h3><div class="none">Ingen annan har uppgifter idag.</div></section>`;
-  const avg=ppl.reduce((a,x)=>a+x.kvar,0)/ppl.length;
-  ppl.forEach(x=>{x.heavy=x.kvar>=6&&(ppl.length===1?x.kvar>=8:x.kvar>=avg*1.5)});
+  const HV=heavySet();ppl.forEach(x=>{x.heavy=HV.has(x.p)});
   ppl.sort((a,b)=>(b.heavy-a.heavy)||(b.kvar-a.kvar));
   return`<section class="gcard pan"><h3>Teamet idag</h3>${ppl.map(x=>{const st=(x.heavy?`<div class="st warn">Hög belastning</div>`:"")+(x.kvar===0?`<div class="st">Allt klart idag</div>`:`<div class="st">${x.kvar} ${x.kvar===1?"uppgift":"uppgifter"} kvar</div>`)+(x.dn?`<div class="st">${x.dn} ${x.dn===1?"uppgift":"uppgifter"} klar${x.dn===1?"":"a"} idag</div>`:"");
-    return`<div class="person"><div class="n">${esc(x.p)}</div>${st}${x.es.length?`<div class="ql2">Viktigast just nu</div>`:""}${x.es.slice(0,2).map(e=>`<div class="q">${esc(e.t.client)} – ${esc(e.type==="follow"&&!e.t.title?fWhat(e.e):showTitle(e.t))}</div>`).join("")}${x.kvar?`<button class="more2" data-tf="${esc(x.p)}">Visa alla ${esc(gen(x.p))} uppgifter</button>`:""}</div>`}).join("")}</section>`}
+    return`<div class="person"><div class="n">${esc(x.p)}</div>${st}${x.es.length?`<div class="ql2">Viktigast just nu</div>`:""}${x.es.slice(0,2).map(e=>`<div class="q"><div class="qk">${esc(e.t.client)}</div><div class="qv">${esc(e.type==="follow"&&!e.t.title?fWhat(e.e):showTitle(e.t))}</div></div>`).join("")}${x.kvar?`<button class="more2" data-tf="${esc(x.p)}">Visa alla ${esc(gen(x.p))} uppgifter</button>`:""}</div>`}).join("")}</section>`}
 function hpList(days){const end=addD(TODAY,days),mine=new Set([...dayEntries(me).map(x=>x.t.id),...open().filter(t=>OWN(t)===me&&waiting(t)).map(t=>t.id)]);return live().filter(t=>!t.done&&hpOf(t)&&t.hp.date>=TODAY&&t.hp.date<=end&&!mine.has(t.id)).sort((a,b)=>a.hp.date.localeCompare(b.hp.date)||(a.hp.time||"").localeCompare(b.hp.time||""))}
 function comingPanel(){
   const L=hpList(14);const wk0=week(TODAY);
@@ -973,7 +980,7 @@ function comingPanel(){
   let last="",h="";
   L.forEach(t=>{const w=week(t.hp.date),g=w===wk0?"Den här veckan":w===week(addD(TODAY,7))?"Nästa vecka":"Om två veckor";if(g!==last){h+=`<div class="wk2">${g}</div>`;last=g}
     const op=items(t).filter(i=>!i.done&&stripDot(i.text)!==stripDot(t.title));const risk=op.length&&daysTo(t.hp.date)<=7?`<div class="risk">Inte klart än: ${esc(stripDot(op[0].text))}</div>`:"";
-    h+=`<div class="ev" data-open="${esc(t.id)}"><div class="et">${esc(t.client)} – ${esc(hpName(t.hp).toLowerCase())}</div><div class="ed">${esc(dlong(t.hp.date))}${t.hp.time?" kl. "+esc(t.hp.time):""}, ${esc(relDays(t.hp.date))}</div><div class="eo">${OWN(t)?"Ansvarig: "+esc(OWN(t)):"Saknar ansvarig"}</div>${risk}</div>`});
+    h+=`<div class="ev" data-open="${esc(t.id)}"><div class="ek">${esc(t.client)}</div><div class="et">${esc(hpName(t.hp))}</div><div class="ed">${esc(dlong(t.hp.date))}${t.hp.time?" kl. "+esc(t.hp.time):""}, ${esc(relDays(t.hp.date))}</div><div class="eo">${OWN(t)?"Ansvarig: "+esc(OWN(t)):"Saknar ansvarig"}</div>${risk}</div>`});
   return`<section class="gcard pan"><h3>Kommande två veckor</h3>${h}<button class="more2" data-v2="veckor">Se alla uppgifter dag för dag</button></section>`}
 function viewStart(){
   const all=dayEntries(me),day=all.filter(x=>!x.eve),eve=all.filter(x=>x.eve);
@@ -1000,12 +1007,11 @@ function viewStart(){
 /* ---------- teamet ---------- */
 function viewTeam(){
   const ppl=TEAM.map(p=>({p,es:dayEntries(p).filter(x=>x.type==="task"||x.type==="follow"),dn:doneToday().filter(t=>OWN(t)===p)})).filter(x=>x.es.length+x.dn.length>0);
-  const avg=ppl.length?ppl.reduce((a,x)=>a+x.es.length,0)/ppl.length:0;
   const head=`<div class="vh2"><h1>Teamet idag</h1><p>${esc(dfull(TODAY))}</p></div>`;
   if(!ppl.length)return[head+`<div class="gcard emptyc"><b>Ingen har uppgifter idag.</b></div>`];
-  const body=`<div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))">${ppl.map(x=>{const k=x.es.length,heavy=k>=6&&(ppl.length===1?k>=8:k>=avg*1.5);
+  const body=`<div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))">${(HV=>ppl.map(x=>{const k=x.es.length,heavy=HV.has(x.p);
     const st=(heavy?`<div class="st warn">Hög belastning</div>`:"")+(k===0?`<div class="st">Allt klart idag</div>`:`<div class="st">${k} ${k===1?"uppgift":"uppgifter"} kvar</div>`)+(x.dn.length?`<div class="st">${x.dn.length} ${x.dn.length===1?"uppgift":"uppgifter"} klar${x.dn.length===1?"":"a"} idag</div>`:"");
-    return`<section class="gcard tcol${teamFocus===x.p?" focus":""}" id="tc-${esc(x.p)}"><h3>${esc(x.p)}${x.p===me?" (du)":""}</h3>${st}${x.es.map(e=>{const m=metaOf(e);return`<div class="trow" data-tid="${esc(e.t.id)}" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">${esc(e.type==="follow"&&!e.t.title?fWhat(e.e):showTitle(e.t))}</div>${e.type==="follow"?`<div class="m">Följ upp: ${esc(stripDot(fWhat(e.e)))}</div>`:""}${m.s?`<div class="m${m.b?" b":""}">${esc(m.s)}</div>`:""}</div>`}).join("")}</section>`}).join("")}</div>`;
+    return`<section class="gcard tcol${teamFocus===x.p?" focus":""}" id="tc-${esc(x.p)}"><h3>${esc(x.p)}${x.p===me?" (du)":""}</h3>${st}${x.es.map(e=>{const m=metaOf(e);return`<div class="trow" data-tid="${esc(e.t.id)}" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">${esc(e.type==="follow"&&!e.t.title?fWhat(e.e):showTitle(e.t))}</div>${e.type==="follow"?`<div class="m">Följ upp: ${esc(stripDot(fWhat(e.e)))}</div>`:""}${m.s?`<div class="m${m.b?" b":""}">${esc(m.s)}</div>`:""}</div>`}).join("")}</section>`}).join(""))(heavySet())}</div>`;
   return[head+body];
 }
 
