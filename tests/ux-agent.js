@@ -146,6 +146,8 @@ async function audit(page, where) {
       [...document.querySelectorAll("button,a,label.chip,select,.datefld,.datebtn")].filter(e => vis(e) && !covered(e) && !e.closest(".desc,.tx2,.dnn,.wq")).forEach(e => {
         const r = e.getBoundingClientRect(); if (r.height < 40 || (r.width < 40 && !e.matches("a"))) add("För liten tumyta", `${Math.round(r.width)}×${Math.round(r.height)}px: "${label(e)}"`) });
     }
+    // ---- Agent 2/3: text som bryts ett ord per rad ----
+    [...document.querySelectorAll("#main *,#thread *")].filter(e => vis(e) && e.children.length === 0 && (e.innerText || "").trim().split(/\s+/).length >= 4).forEach(e => { const r = e.getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).lineHeight) || 20, words = e.innerText.trim().split(/\s+/).length, lines = Math.round(r.height / lh); if (r.width < 140 && lines >= Math.min(words, 4)) add("Ett ord per rad", `Texten ligger i en för smal kolumn och bryts nästan ett ord per rad: "${e.innerText.trim().slice(0, 50)}"`) });
     // ---- Agent 3: var är jag ----
     const tabsOn = [...document.querySelectorAll(".top .tab.on,#btabs .tab.on")].filter(vis);
     const appOn = document.getElementById("main") && vis(document.getElementById("main")) && !document.getElementById("lf");
@@ -458,6 +460,28 @@ async function runReal(browser, view, theme) {
       await page.keyboard.press("Escape"); await page.click("[data-v='start']").catch(() => { });
     }
   }
+  if (view.name === "mobil" || view.name === "liten" || view.name === "laptop") {
+    await login(ctx, "natalie@test.se");
+    // Tillbaka: tryck på en rad i Sedan, panelen ska ha en synlig väg tillbaka, och telefonens bakåtknapp ska stänga den
+    await step(ctx, "rad öppnar uppgift med tillbaka", async p => { await p.click("[data-v='start']"); const r = p.locator(".srow[data-pick]").first(); await r.click(); await p.waitForTimeout(300); if (await p.locator("#thread").isHidden()) throw new Error("Tryck på en uppgift öppnar den inte");
+      const x = p.locator("#tX"); const bx = await x.boundingBox(); if (!bx || bx.y < 0 || bx.y > 200) throw new Error("Ingen synlig väg tillbaka högst upp när en uppgift är öppen");
+      await p.goBack(); await p.waitForTimeout(400); if (!(await p.locator("#thread").isHidden())) throw new Error("Telefonens bakåtknapp stänger inte uppgiften") });
+    // En verklig lista med flera kunder, datum och deadlines
+    const R = { tasks: [
+      { dup: "", client: "Quickvend", title: "Manus för sex reels klara och godkända av kunden", prio: 2, ansvarig: "Natalie", med: [], due: add(4), dueText: "", slot: "", hp: { type: "Deadline", date: add(4), time: "", label: "Manus godkända av kunden" }, desc: "", items: ["Skapa manus för sex konverterande reels.", "Få godkännande eller feedback på manus från kund.", "Förbered och koordinera förberedelser."] },
+      { dup: "r1", client: "Bageri Solgläntan", title: "Manus till två filmer levererade och godkända till måndag morgon", prio: 2, ansvarig: "Natalie", med: [], due: add(2), dueText: "", slot: "", hp: { type: "Deadline", date: add(2), time: "", label: "Manus godkända" }, desc: "Deadline: måndag morgon.", items: ["Leverera manus till två filmer.", "Få godkänt eller åtgärda feedback på manusen.", "Säkerställ att info om dubbla format, och att film 1 i 4:5-format levereras både med och utan undertext, står tydligt i manus till filmare."] },
+      { dup: "", client: "Andreas – konsult", title: "Förbered Andreas arbetsprov med uppstart och manus", prio: 1, ansvarig: "Natalie", med: [], due: TODAY, dueText: "", slot: "", hp: null, desc: "", items: ["Ha en uppstart med Andreas och informera om att han ska styra hela inspelningen.", "Informera Andreas och Kevin att alla scener ska läggas in i Drive-mappen."] }
+    ], spika: [] };
+    await page.route("**/functions/v1/skapa-todo", r => r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: '{"ready":false}' }) : r.fulfill({ status: 501, contentType: "application/json", body: '{"error":"ingen_nyckel"}' }));
+    await step(ctx, "verklig lista granskas", async p => { await p.click("#bMorning"); await p.waitForTimeout(300); await p.fill("#mT", "QUICKVEND – Natalie\nSkapa manus för 6 konverterande REELS – deadline " + add(4)); await p.click("#mP"); await p.waitForSelector("#mR", { timeout: 3000 }); await p.fill("#mR", "```json\n" + JSON.stringify(R) + "\n```"); await p.dispatchEvent("#mR", "paste"); await p.waitForSelector("#mSave", { timeout: 3000 }); await p.evaluate(() => document.getElementById("mO").scrollIntoView()) });
+    await step(ctx, "verklig lista granskas nederst", async p => { await p.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); const m = document.getElementById("main"); m.scrollTop = m.scrollHeight }) });
+    await step(ctx, "verklig lista sparas", async p => { await p.click("#mSave"); await p.waitForTimeout(800) });
+    await step(ctx, "uppgifter med deadline ligger på sin dag", async p => { await p.click("[data-v='start']"); await p.waitForTimeout(300);
+      const today = await p.evaluate(() => { const out = []; let sec = ""; document.querySelectorAll("#main .secl,#main .upday,#main .gcard").forEach(e => { if (e.classList.contains("secl")) sec = e.innerText.trim(); else if (e.classList.contains("gcard")) out.push(sec + "|" + e.innerText) }); return out });
+      if (today.some(x => /^(Gör nu|Sedan)\|/.test(x) && /Quickvend/.test(x))) throw new Error("En uppgift med deadline om fyra dagar ligger bland det som ska göras idag");
+      if (!today.some(x => /^Kommande dagar\|/.test(x) && /Quickvend/.test(x))) throw new Error("En uppgift med deadline om fyra dagar syns inte under Kommande dagar") });
+    await step(ctx, "kommande dagar nederst", async p => { await p.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); const m = document.getElementById("main"); m.scrollTop = m.scrollHeight }) });
+  }
   await step(ctx, "meny", async p => { await p.click("#bMe") });
   await context.close();
 }
@@ -466,7 +490,7 @@ async function runReal(browser, view, theme) {
 const ROLL = {
   "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val"],
   "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format"],
-  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd"],
+  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ett ord per rad", "Ingen väg tillbaka"],
   "4 · Mobila ytor och menystruktur": ["För liten klickyta", "För liten tumyta", "Knapp utan namn", "Fält utan rubrik"],
   "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag"],
   "6 · Tillförlitlighet": ["Tillförlitlighet", "JavaScript-fel"],
