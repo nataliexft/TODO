@@ -148,11 +148,16 @@ async function audit(page, where) {
     }
     // ---- Agent 2/3: text som bryts ett ord per rad ----
     [...document.querySelectorAll("#main *,#thread *")].filter(e => vis(e) && e.children.length === 0 && (e.innerText || "").trim().split(/\s+/).length >= 4).forEach(e => { const r = e.getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).lineHeight) || 20, words = e.innerText.trim().split(/\s+/).length, lines = Math.round(r.height / lh); if (r.width < 140 && lines >= Math.min(words, 4)) add("Ett ord per rad", `Texten ligger i en för smal kolumn och bryts nästan ett ord per rad: "${e.innerText.trim().slice(0, 50)}"`) });
+    // ---- Agent 1: samma uppgift två gånger på Start ----
+    if (document.querySelector(".st-h")) { const seen = {}; document.querySelectorAll("#main .gcard[data-tid]").forEach(e => { const id = e.dataset.tid; if (seen[id]) add("Dubblering", `Samma uppgift visas två gånger på Start: "${(e.innerText || "").split("\n").slice(0, 2).join(" ").slice(0, 60)}"`); seen[id] = 1 }) }
+    // ---- Agent 1/2: panelen visar vad, när, vem och status först, punkterna före ändringsfälten ----
+    { const T = document.getElementById("thread"); if (T && !T.hidden && T.querySelector(".sumq")) { const sq = T.querySelector(".sumq").innerText; ["Ansvarig", "Status"].forEach(w => { if (!sq.includes(w)) add("Panelens ordning", `Överst i uppgiften saknas ${w}`) }); const pl = [...T.querySelectorAll(".lbl")].find(e => /^Punkter/.test(e.innerText)); const firstSel = [...T.querySelectorAll("select,input[type=date]")].find(e => vis(e)); if (pl && firstSel && (firstSel.compareDocumentPosition(pl) & Node.DOCUMENT_POSITION_FOLLOWING)) add("Panelens ordning", "Ändringsfälten ligger före punkterna i uppgiften") } }
     // ---- Agent 3: var är jag ----
     const tabsOn = [...document.querySelectorAll(".top .tab.on,#btabs .tab.on")].filter(vis);
     const appOn = document.getElementById("main") && vis(document.getElementById("main")) && !document.getElementById("lf");
-    if (appOn && innerWidth <= 760 && !document.getElementById("thread").contains(document.activeElement)) { const bt = document.getElementById("btabs"); if (!bt || !vis(bt)) add("Menyn utom tumavstånd", "På mobilen ligger flikarna inte i menyraden längst ner"); else { const r = bt.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.top < innerHeight * 0.75) add("Menyn utom tumavstånd", "Menyraden längst ner syns inte helt") } }
-    if (appOn && document.querySelector(".top .tabs,#btabs .tab")) {
+    const panelFull = innerWidth <= 760 && !document.getElementById("thread").hidden;
+    if (appOn && innerWidth <= 760 && !panelFull) { const bt = document.getElementById("btabs"); if (!bt || !vis(bt)) add("Menyn utom tumavstånd", "På mobilen ligger flikarna inte i menyraden längst ner"); else { const r = bt.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.top < innerHeight * 0.75) add("Menyn utom tumavstånd", "Menyraden längst ner syns inte helt") } }
+    if (appOn && !panelFull && document.querySelector(".top .tabs,#btabs .tab")) {
       const v = [...document.querySelectorAll(".top .tab.on,#btabs .tab.on")].find(vis);
       if (!v && !document.querySelector(".skapa")) add("Var är jag", "Ingen flik är markerad, man ser inte var man är");
       if (v && v.getAttribute("aria-current") !== "page") add("Var är jag", `Fliken "${v.innerText.trim()}" är inte märkt som aktuell sida för skärmläsare`);
@@ -185,6 +190,7 @@ async function step(ctx, name, fn) {
   if (!ctx.noShots) await page.screenshot({ path: path.join(OUT, `${String(++shot).padStart(3, "0")}-${ctx.tag}-${name}.png`.replace(/[^\w.\-åäöÅÄÖ]+/g, "_")) });
 }
 const db = page => page.evaluate(() => JSON.parse(localStorage.mockdb).docs);
+const openEdit = p => p.evaluate(() => { const d = document.getElementById("fEdit"); if (d && !d.open) d.open = true });
 const task = async (page, id) => ((await db(page)).find(x => x.id === id) || {}).data || {};
 const expect = (cond, ctx, name, text) => { if (!cond) F.push({ regel: "Fel resultat", text: `${name}: ${text}`, where: ctx.tag }) };
 async function login(ctx, who) { await ctx.page.evaluate(e => { localStorage.mocksess = JSON.stringify({ user: { id: "u-" + e, email: e } }) }, who); await ctx.page.reload(); await ctx.page.waitForTimeout(900) }
@@ -291,13 +297,13 @@ async function runFlows(browser, view, theme) {
   const open_ = async id => { await page.click("[data-v='veckor']"); await page.evaluate(id => document.querySelector(`[data-open="${id}"]`)?.click(), id); await page.waitForTimeout(350) };
   await open_("t3");
   await step(ctx, "panel öppen", async p => { if (!(await p.$("#thread .hcard"))) throw new Error("Panelen öppnas inte") });
-  await step(ctx, "byt ansvarig", async p => { await p.selectOption("#fO", "Kevin") });
+  await step(ctx, "byt ansvarig", async p => { await openEdit(p); await p.waitForTimeout(100); await p.selectOption("#fO", "Kevin") });
   expect((await task(page, "t3")).who?.[0] === "Kevin", ctx, "byt ansvarig", "Ansvarig sparades inte");
-  await step(ctx, "byt ordning", async p => { await p.selectOption("#fP", "1") });
+  await step(ctx, "byt ordning", async p => { await openEdit(p); await p.waitForTimeout(100); await p.selectOption("#fP", "1") });
   expect((await task(page, "t3")).prio === 1, ctx, "byt ordning", "Ordningen sparades inte");
-  await step(ctx, "byt dag", async p => { await p.fill("#fD", add(2)) });
+  await step(ctx, "byt dag", async p => { await openEdit(p); await p.waitForTimeout(100); await p.fill("#fD", add(2)) });
   expect((await task(page, "t3")).due === add(2), ctx, "byt dag", "Dagen sparades inte");
-  await step(ctx, "sätt viktigt datum", async p => { await p.selectOption("#fH", "Leverans"); await p.waitForSelector("#fHD"); await p.fill("#fHD", add(8)) });
+  await step(ctx, "sätt viktigt datum", async p => { await openEdit(p); await p.waitForTimeout(100); await p.selectOption("#fH", "Leverans"); await p.waitForSelector("#fHD"); await p.fill("#fHD", add(8)) });
   expect((await task(page, "t3")).hp?.date === add(8), ctx, "sätt viktigt datum", "Det viktiga datumet sparades inte");
   await step(ctx, "byt namn på uppgiften", async p => { await p.fill("#fT", "Boka feedbackmöte med kunden"); await p.press("#fT", "Enter") });
   expect((await task(page, "t3")).title === "Boka feedbackmöte med kunden", ctx, "byt namn", "Nytt namn sparades inte");
@@ -364,7 +370,7 @@ async function runReliability(browser) {
     st = "1. Realtid: Natalie ger Kevin en uppgift, den syns ho";
     await N.evaluate(() => document.querySelector('[data-v="veckor"]').click()); await N.waitForTimeout(300);
     await N.evaluate(() => { const e = [...document.querySelectorAll("[data-open]")].find(x => /Boka uppstartsmöte/.test(x.innerText)); e && e.click() }); await N.waitForTimeout(400);
-    await N.selectOption("#fO", "Kevin"); await N.waitForTimeout(300);
+    await openEdit(N); await N.waitForTimeout(100); await N.selectOption("#fO", "Kevin"); await N.waitForTimeout(300);
     if (!(await waitFor(K, () => { const c = document.querySelector("#main .cols2 > div:first-child"); return c && /Boka uppstartsmöte/.test(c.innerText) }))) fail("En uppgift som Natalie ger Kevin syns inte hos Kevin utan att han laddar om sidan");
     // 2. Realtid åt andra hållet: Kevin bockar av en punkt, Natalie ser det
     st = "2. Realtid åt andra hållet: Kevin bockar av en punkt,";
@@ -486,7 +492,7 @@ async function runReal(browser, view, theme) {
     await step(ctx, "varje punkt syns utan att öppna uppgiften", async p => { const txt = await p.evaluate(() => document.getElementById("main").innerText); const miss = R.tasks.flatMap(t => t.items).filter(i => !txt.includes(i)); if (miss.length) throw new Error(miss.length + " punkter från listan syns inte på Start utan att man öppnar uppgiften, t.ex. \"" + miss[0] + "\"") });
     await step(ctx, "deadline syns på kortet", async p => { const ok = await p.evaluate(() => [...document.querySelectorAll("#main .gcard")].some(e => /Quickvend/.test(e.innerText) && /Deadline/.test(e.innerText))); if (!ok) throw new Error("Kortet för en uppgift med deadline visar inte deadline") });
     await step(ctx, "ingen uppgift ligger efter sin deadline", async p => { const bad = (await db(p)).filter(x => x.col === "uppg" && !x.data.done && !x.data.archived && x.data.hp && ["Deadline", "Leverans"].includes(x.data.hp.type) && x.data.due > x.data.hp.date); if (bad.length) throw new Error("Uppgiften " + bad[0].data.client + " ligger på en dag efter sin deadline") });
-    await step(ctx, "påminnelse dagen före deadline", async p => { const ok = await p.evaluate(() => { let sec = "", hit = false; document.querySelectorAll("#main .secl,#main .gcard").forEach(e => { if (e.classList.contains("secl")) sec = e.innerText.trim(); else if (/Kund Före/.test(e.innerText) && (sec === "Sedan" || sec === "Gör nu") && /Deadline/.test(e.innerText)) hit = true }); return hit }); if (!ok) throw new Error("En uppgift med deadline nästa arbetsdag påminns inte under Sedan med Deadline") });
+    await step(ctx, "påminnelse dagen före deadline", async p => { const ok = await p.evaluate(() => [...document.querySelectorAll("#main .gcard")].some(e => /Kund Före/.test(e.innerText) && /Deadline/.test(e.innerText) && e.querySelector(".m.b"))); if (!ok) throw new Error("En uppgift med deadline nästa dag visas inte med deadline i fetstil") });
     await step(ctx, "gör idag från kommande dagar", async p => { await p.evaluate(() => { const e = [...document.querySelectorAll("#main .srow.up")].find(x => /Quickvend/.test(x.innerText)); e && e.click() }); await p.waitForSelector("#tToday", { timeout: 3000 }); await p.click("#tToday"); await p.waitForTimeout(400); const t = (await db(p)).find(x => x.data.client === "Quickvend"); if (!t || t.data.due !== TODAY) throw new Error("Gör idag flyttar inte uppgiften till idag"); await p.keyboard.press("Escape") });
     await step(ctx, "kommande dagar nederst", async p => { await p.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); const m = document.getElementById("main"); m.scrollTop = m.scrollHeight }) });
   }
@@ -498,7 +504,7 @@ async function runReal(browser, view, theme) {
 const ROLL = {
   "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val"],
   "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format"],
-  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ett ord per rad", "Ingen väg tillbaka"],
+  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ett ord per rad", "Ingen väg tillbaka", "Panelens ordning"],
   "4 · Mobila ytor och menystruktur": ["För liten klickyta", "För liten tumyta", "Knapp utan namn", "Fält utan rubrik"],
   "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag"],
   "6 · Tillförlitlighet": ["Tillförlitlighet", "JavaScript-fel"],
