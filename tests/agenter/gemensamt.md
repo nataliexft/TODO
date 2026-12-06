@@ -36,3 +36,14 @@ Max 15 fynd, allvarligast först. För varje fynd:
 - **Regel:** om fyndet kan bli en fast regel i ux-agent.js, beskriv kontrollen
 
 Avsluta med upp till 5 saker som är bra och ska behållas. Upprepa inte fynd som redan är åtgärdade (läs rapport.md).
+
+## Natalies arbetskrav (gäller varje vy, december 2026)
+- Hon ska alltid veta exakt vad som ska göras (kund, uppgift, punkter), när (planerad dag och deadline), hur (punkterna), av vem (ansvarig) och vad status är.
+- Varje punkt från hennes lista syns och kan bockas av direkt, utan att uppgiften öppnas.
+- Deadline säger vad som ska vara klart ("Deadline onsdag 9 december: manus levereras till kunden").
+- Stort arbete planeras före deadline, med beräknad tid. Ingen uppgift ligger efter sin deadline.
+- Samma uppgift visas aldrig två gånger i samma vy. Rubrik och underrader får inte säga nästan samma sak.
+- Uppgiften öppnas med ansvarig, dag, deadline och status först, sedan punkterna, sedan knapparna. Ändringsfälten ligger sist.
+- Inga räknare som "10 uppgifter kvar". Inga ord som lämnar frågetecken (eskalera, spika, underlag, hållpunkt, uppföljning).
+- Alltid en synlig väg tillbaka, även med telefonens bakåtknapp.
+- Natalie ska aldrig själv hitta ett fel. Varje fynd blir en fast regel som först visas falla på den gamla versionen.

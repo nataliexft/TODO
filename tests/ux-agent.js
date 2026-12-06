@@ -513,11 +513,11 @@ async function runReal(browser, view, theme) {
 
 /* ---------- körning och rapport ---------- */
 const ROLL = {
-  "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val"],
-  "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format"],
-  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ett ord per rad", "Ingen väg tillbaka", "Panelens ordning", "Siffror som stressar", "Oklara ord"],
+  "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val", "Panelens ordning"],
+  "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format", "Ett ord per rad"],
+  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ingen väg tillbaka"],
   "4 · Mobila ytor och menystruktur": ["För liten klickyta", "För liten tumyta", "Knapp utan namn", "Fält utan rubrik"],
-  "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag"],
+  "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag", "Siffror som stressar", "Oklara ord"],
   "6 · Tillförlitlighet": ["Tillförlitlighet", "JavaScript-fel"],
 };
 const rollOf = r => Object.keys(ROLL).find(k => ROLL[k].includes(r)) || "Övrigt";
