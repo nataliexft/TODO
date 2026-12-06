@@ -148,6 +148,9 @@ async function audit(page, where) {
     }
     // ---- Agent 2/3: text som bryts ett ord per rad ----
     [...document.querySelectorAll("#main *,#thread *")].filter(e => vis(e) && e.children.length === 0 && (e.innerText || "").trim().split(/\s+/).length >= 4).forEach(e => { const r = e.getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).lineHeight) || 20, words = e.innerText.trim().split(/\s+/).length, lines = Math.round(r.height / lh); if (r.width < 140 && lines >= Math.min(words, 4)) add("Ett ord per rad", `Texten ligger i en för smal kolumn och bryts nästan ett ord per rad: "${e.innerText.trim().slice(0, 50)}"`) });
+    // ---- Agent 5: siffror som stressar i stället för att säga något ----
+    { const mt = (document.getElementById("main") || {}).innerText || ""; const m = mt.match(/\b\d+ (av \d+ punkter|uppgifter kvar|uppgift kvar|punkter klara|uppgifter klara)\b/); if (m) add("Siffror som stressar", `Räknare i stället för innehåll: "${m[0]}"`);
+      [...document.querySelectorAll("#main button,#thread button")].filter(e => vis(e) && /\b\d+ (uppgift|punkt)/.test(e.innerText)).forEach(e => add("Siffror som stressar", `Knapp med siffra: "${e.innerText.trim().slice(0, 40)}"`)) }
     // ---- Agent 1: samma uppgift två gånger på Start ----
     if (document.querySelector(".st-h")) { const seen = {}; document.querySelectorAll("#main .gcard[data-tid]").forEach(e => { const id = e.dataset.tid; if (seen[id]) add("Dubblering", `Samma uppgift visas två gånger på Start: "${(e.innerText || "").split("\n").slice(0, 2).join(" ").slice(0, 60)}"`); seen[id] = 1 }) }
     // ---- Agent 1/2: panelen visar vad, när, vem och status först, punkterna före ändringsfälten ----
@@ -504,7 +507,7 @@ async function runReal(browser, view, theme) {
 const ROLL = {
   "1 · Användarvänlighet (UX)": ["Flödet bröts", "Fel resultat", "Knappen gör ingenting", "Flera formulär", "Motstridigt", "Dubblering", "För många val"],
   "2 · Visuell upplevelse (UI)": ["Låg kontrast", "För liten text", "Överlapp", "Avklippt text", "För lite luft", "Versaler", "Aviseringen täcker", "Flera huvudknappar", "Flera huvudrubriker", "Texten syns inte", "Skrivfältet är en smal rad", "Skrivfältet är för smalt", "Datumfält i fel format"],
-  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ett ord per rad", "Ingen väg tillbaka", "Panelens ordning"],
+  "3 · Responsivitet och navigering": ["Scroll åt sidan", "Utanför skärmen", "Sidhuvudet bryts", "Var är jag", "Menyn försvinner", "Menyn utom tumavstånd", "Ett ord per rad", "Ingen väg tillbaka", "Panelens ordning", "Siffror som stressar"],
   "4 · Mobila ytor och menystruktur": ["För liten klickyta", "För liten tumyta", "Knapp utan namn", "Fält utan rubrik"],
   "5 · Språk och innehåll": ["Engelska ord", "Datumformat", "Kort datum", "Två saker på en rad", "Trasig text", "Böjning", "Särskrivning", "Dubbla mellanslag"],
   "6 · Tillförlitlighet": ["Tillförlitlighet", "JavaScript-fel"],
@@ -528,6 +531,7 @@ let base = "";
   const list = [...g.values()].sort((a, b) => a.regel.localeCompare(b.regel));
   const md = [`# Rapport från testagenterna`, ``, `${new Date().toLocaleString("sv-SE")}`, ``, list.length ? `**${list.length} problem hittades.**` : `**Inga problem hittades.**`, ``,
     ...[...Object.keys(ROLL), "Övrigt"].flatMap(r => { const l = list.filter(f => rollOf(f.regel) === r); return [`## Agent ${r}`, l.length ? "" : "Inga problem.", ...l.map(f => `- **${f.regel}:** ${f.text}  \n  ${[...f.where].join(", ")}${f.n > 1 ? ` (${f.n} gånger)` : ""}`), ""] })].join("\n");
+  fs.writeFileSync(path.join(OUT, "fynd.json"), JSON.stringify(F, null, 1));
   fs.writeFileSync(path.join(OUT, "rapport.md"), md + "\n"); console.log(md);
   process.exit(list.length ? 1 : 0);
 })();
