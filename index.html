@@ -1445,13 +1445,13 @@ Den som skriver listan är ${me}. "jag"/"mig" = ${me}.
 VEM – EXAKT EN ANSVARIG PER UPPGIFT:
 Teamet i verktyget: ${TEAM.join(", ")}. Bara dessa namn får stå i "ansvarig" och "med". Andra namn (filmare som Kunta, Elias, Elsa, konsulter, kunder) får stå kvar i texten men aldrig som ansvarig.
 1. Står det uttryckligen vem som ska göra uppgiften, använd den personen.
-2. Annars väljer du utifrån XFT:s roller:
+${me==="Jakob"?"2. Står det inget namn på vem som ska göra uppgiften: ansvarig = Jakob (den som skriver listan). Använd INTE rollerna, och välj aldrig Natalie, Kevin, Martin eller Petrus om de inte uttryckligen nämns som den som ska göra uppgiften.\n":`2. Annars väljer du utifrån XFT:s roller:
    - Natalie (koordinationschef) äger kunden: onboarding, kundbrief, kundmöten, kunddialog per telefon eller i egen mailtråd, pris, omfattning, avtal och nya löften, kundnöjdhet och missnöje, förnyelse, retention, merförsäljning, prioriteringar och ledningsmöte.
    - Kevin (koordinator) äger driften: tider, platser, resurser och medverkande, logistik och transporter, bevaka deadlines, följa upp filmare och klippare, slutversioner, filer, länkar och leveranser, feedbackflöde i gemensam mailtråd, fältarbete och fältförsäljning.
    - Bildmanus och kreativ modell: ansvarig Natalie om ingen annan anges.
    - Martin, Jakob och Petrus väljs ALDRIG automatiskt, bara om de uttryckligen nämns som ansvariga.
    - Gränsfall: feedback från kund via samtal eller egen mailtråd = Natalie; via gemensam mailtråd eller på plats = Kevin.
-3. Nämns flera personer som ska GÖRA uppgiften: den första är ansvarig, övriga läggs i "med". Personer som bara ska få information, ett mejl eller ett besked (t.ex. "informera Andreas och Kevin") blir varken ansvariga eller "med".
+`}3. Nämns flera personer som ska GÖRA uppgiften: den första är ansvarig, övriga läggs i "med". Personer som bara ska få information, ett mejl eller ett besked (t.ex. "informera Andreas och Kevin") blir varken ansvariga eller "med".
 
 VIKTIGAST – TAPPA ALDRIG NÅGOT:
 1. Varje punkt/rad som beskriver något att göra blir EXAKT en post i "items". Två punkter får aldrig slås ihop och ingen punkt får utelämnas. Frågor ("Hur säkerställer vi…?") är också punkter.
@@ -1503,7 +1503,7 @@ function readReply(){const raw=($("mR")?$("mR").value:mReply).trim();mReply=raw;
   const text=mText;
     draft={tasks:(r.tasks||[]).filter(t=>t&&t.client).map(t=>{const dupT=tasks.find(x=>x.id===t.dup&&!x.archived&&!x.done)||null;const known=dupT?items(dupT):[];const norm=s=>String(s||"").trim().toLowerCase().replace(/[.\s]+$/,"");
       const pts=(t.items||[]).filter(Boolean).map(s=>{const ex=known.find(k=>norm(k.text)===norm(s));return{text:String(s),keep:true,ex:ex||null}});
-      const ans=TEAM.includes(t.ansvarig)?t.ansvarig:(t.who||[]).find(p=>TEAM.includes(p))||"Natalie";const med=(t.med||[]).filter(p=>TEAM.includes(p)&&p!==ans);
+      let ans=TEAM.includes(t.ansvarig)?t.ansvarig:(t.who||[]).find(p=>TEAM.includes(p))||(me==="Jakob"?"Jakob":"Natalie");if(me==="Jakob"&&ans!=="Jakob"&&!new RegExp("(^|[^a-zåäö])"+ans.toLowerCase()+"([^a-zåäö]|$)").test(String(mText||"").toLowerCase()))ans="Jakob";const med=(t.med||[]).filter(p=>TEAM.includes(p)&&p!==ans);
       const h=t.hp&&isD(t.hp.date)&&t.hp.type?{type:String(t.hp.type),date:t.hp.date,time:String(t.hp.time||"").replace(/^kl\.?\s*/i,""),label:String(t.hp.label||t.hp.type)}:null;
       return{...t,prio:[1,2,3].includes(+t.prio)?+t.prio:2,who:[ans,...med],hp:h,slot:t.slot==="kväll"||t.slot==="kvall"?"kvall":"",keep:true,dupT,pts}}),spika:(r.spika||[]).filter(Boolean).map(x=>({text:String(x),keep:true}))};
     mStatus="";scrollDraft=true;drawM(text,"")}
@@ -1534,7 +1534,7 @@ function drawDraft(){
           await db.doc("uppg/"+ex.id).update({...data,updated:new Date().toISOString(),updatedBy:me});
           if(data.due)log(ex.id,"flyttade till "+dl(data.due)+" (dagens TO DO)","move",{from:ex.due||"",to:data.due});
           log(ex.id,"uppdaterade uppgiften från dagens TO DO"+(Object.keys(upd2).length?" och lade till "+Object.keys(upd2).length+(Object.keys(upd2).length===1?" punkt":" punkter"):""))}
-        else{const r=await db.collection("uppg").add({...newTask({...t,who:t.who.length?t.who:["Natalie"],items:keepPts.map(p=>p.text),order:base+i++}),...(t.hp?{hp:t.hp}:{}),...(t.slot?{slot:t.slot}:{}),...(t.estimate?{estimate:String(t.estimate)}:{})});log(r.id,"skapade uppgiften från dagens TO DO")}}
+        else{const r=await db.collection("uppg").add({...newTask({...t,who:t.who.length?t.who:[me==="Jakob"?"Jakob":"Natalie"],items:keepPts.map(p=>p.text),order:base+i++}),...(t.hp?{hp:t.hp}:{}),...(t.slot?{slot:t.slot}:{}),...(t.estimate?{estimate:String(t.estimate)}:{})});log(r.id,"skapade uppgiften från dagens TO DO")}}
       for(const s of D.spika.filter(s=>s.keep))await db.collection("spika").add({text:s.text,done:false,order:spika.length+1});
       log("","skapade dagens TO DO "+dl(TODAY));clearDraftText();mStatus="";draft=null;mStep=false;mReply="";view="start";render();{const per={};D.tasks.filter(t=>t.keep&&!t.dupT).forEach(t=>{const o=t.who[0]||"Natalie";per[o]=(per[o]||0)+1});const ps=Object.entries(per).map(([p,n])=>(p===me?"Du":p)+" fick "+n+(n===1?" ny uppgift":" nya uppgifter")).join(". ");toast("Dagens TO DO är sparad."+(ps?" "+ps+".":""))}}catch(e){console.error(e);say("Allt sparades inte. Kontrollera listan och spara igen.");$("mSave").disabled=false}}}
 /* ---------- auto roll-over ---------- */

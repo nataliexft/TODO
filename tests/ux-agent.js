@@ -294,12 +294,12 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "jakob lägger till egen", async p => { await p.click("#eNew"); await p.fill("#nT", "Jakobs egen uppgift"); await p.click("#nS") });
   expect((await page.locator(".nowc", { hasText: "Jakobs egen uppgift" }).count()) === 1, ctx, "jakob lägger till egen", "Jakobs egna uppgift syns inte i Gör nu");
   await step(ctx, "jakob skapar dagens TO DO", async p => {
-    const rj = { tasks: [{ dup: "", client: "Kund Ny", title: "Klipp teaser till kund Ny", prio: 2, ansvarig: "Jakob", med: [], due: TODAY, dueText: "", slot: "", hp: null, desc: "", items: ["Klipp en teaser på 15 sekunder."] }], spika: [] };
+    const rj = { tasks: [{ dup: "", client: "Kund Ny", title: "Klipp teaser till kund Ny", prio: 2, ansvarig: "Jakob", med: [], due: TODAY, dueText: "", slot: "", hp: null, desc: "", items: ["Klipp en teaser på 15 sekunder."] }, { dup: "", client: "Kund Roll", title: "Boka studio", prio: 2, ansvarig: "Kevin", med: [], due: TODAY, dueText: "", slot: "", hp: null, desc: "", items: ["Boka studio för fredag."] }], spika: [] };
     await p.unroute("**/functions/v1/skapa-todo").catch(() => { }); await p.route("**/functions/v1/skapa-todo", r => r.request().method() === "GET" ? r.fulfill({ contentType: "application/json", body: JSON.stringify({ ready: aiOn }) }) : r.fulfill({ contentType: "text/plain", body: "```json\n" + JSON.stringify(rj) + "\n```" }));
-    await p.click("#bMorning"); await p.waitForTimeout(300); await p.fill("#mT", "kund ny: jag klipper teaser"); await p.click("#mP");
+    await p.click("#bMorning"); await p.waitForTimeout(300); await p.fill("#mT", "kund ny: jag klipper teaser\nkund roll: boka studio för fredag"); await p.click("#mP");
     if (!aiOn) { await p.waitForSelector("#mR", { timeout: 3000 }); await p.fill("#mR", "```json\n" + JSON.stringify(rj) + "\n```"); await p.dispatchEvent("#mR", "paste") }
     await p.waitForSelector("#mSave", { timeout: 5000 }); await p.click("#mSave"); await p.waitForTimeout(600);
-    const t = (await db(p)).find(x => x.data.client === "Kund Ny"); if (!t || t.data.who[0] !== "Jakob" || t.data.createdBy !== "Jakob") throw new Error("Listan som Jakob skapade sparades inte med Jakob som ansvarig och skapare");
+    const t = (await db(p)).find(x => x.data.client === "Kund Ny"); if (!t || t.data.who[0] !== "Jakob" || t.data.createdBy !== "Jakob") throw new Error("Listan som Jakob skapade sparades inte med Jakob som ansvarig och skapare"); const r2 = (await db(p)).find(x => x.data.client === "Kund Roll"); if (!r2 || r2.data.who[0] !== "Jakob") throw new Error("En uppgift utan namn i Jakobs lista hamnade hos " + (r2 ? r2.data.who[0] : "ingen") + " i stället för hos Jakob");
   });
   // panelen: ändra allt
   await login(ctx, "natalie@test.se");
