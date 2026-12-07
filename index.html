@@ -808,7 +808,7 @@ const DAYS=["sön","mån","tis","ons","tor","fre","lör"],DAYL=["Söndag","Månd
 const IC={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',team:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',wait:'<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',plus:'<path d="M12 5v14M5 12h14"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>'};
 IC.hist='<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
 const PASTE_HOW=/iPhone|iPad|Android/.test(navigator.userAgent)?"Håll fingret i skrivfältet och välj Klistra in":/Mac/.test(navigator.platform||navigator.userAgent)?"Tryck ⌘ + V":"Tryck Ctrl + V";
-const MOB=window.matchMedia("(max-width:760px)");MOB.addEventListener("change",()=>{try{if(me)render()}catch(e){}});
+const MOB=window.matchMedia("(max-width:760px)");const WIDE=window.matchMedia("(orientation:landscape)");WIDE.addEventListener("change",()=>{try{applyTheme()}catch(e){}});MOB.addEventListener("change",()=>{try{if(me)render()}catch(e){}});
 const svg=k=>`<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1181,7 +1181,7 @@ function renderMain(){if(view==="skapa"&&me&&!canCreate())view="start";
 
 /* ---------- meny: tema, lösenord ---------- */
 let theme={bg:1,mode:"bild"};try{theme={...theme,...JSON.parse(localStorage.getItem("xft-theme")||"{}")}}catch(e){}
-function applyTheme(){const b=document.body;b.classList.remove("m-bild","m-mork","m-ljus");b.classList.add("m-"+theme.mode);const im=$("bgimg");if(im)im.style.backgroundImage=`url(bg/bg${theme.bg}.jpg)`;try{localStorage.setItem("xft-theme",JSON.stringify(theme))}catch(e){}
+function applyTheme(){const b=document.body;b.classList.remove("m-bild","m-mork","m-ljus");b.classList.add("m-"+theme.mode);const im=$("bgimg");if(im)im.style.backgroundImage=`url(bg/bg${(theme.bg===5&&!WIDE.matches)||![1,2,3,5].includes(theme.bg)?1:theme.bg}.jpg)`;try{localStorage.setItem("xft-theme",JSON.stringify(theme))}catch(e){}
   const mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.content=theme.mode==="ljus"?"#fbeff2":"#3b0b17"}
 let menuView="";
 function closeMenu(){const m=$("menu");if(m)m.hidden=true;menuView="";const b=$("bMe");if(b)b.setAttribute("aria-expanded","false")}
@@ -1194,7 +1194,7 @@ function drawMenu(){const m=$("menu");
     setTimeout(()=>{try{$("pw1").focus()}catch(e){}},0);return}
   m.innerHTML=`<div class="who"><b>${esc(me)}</b><small>Inloggad</small></div>
   <div class="mgrp">Utseende</div><div class="mh">Läge</div><div class="seg">${[["bild","Bild"],["mork","Mörkt"],["ljus","Ljust"]].map(([k,n])=>`<button class="${theme.mode===k?"on":""}" data-tm="${k}">${n}</button>`).join("")}</div>
-  <div class="mh">Bakgrundsbild</div><div class="thumbs">${[1,2,3,4].map(n=>`<button class="${theme.mode==="bild"&&theme.bg===n?"on":""}" data-tb="${n}" style="background-image:url(bg/bg${n}-t.jpg)" aria-label="Bakgrundsbild ${n}"></button>`).join("")}</div>
+  <div class="mh">Bakgrundsbild</div><div class="thumbs">${(WIDE.matches?[1,2,3,5]:[1,2,3]).map(n=>`<button class="${theme.mode==="bild"&&theme.bg===n?"on":""}" data-tb="${n}" style="background-image:url(bg/bg${n}-t.jpg)" aria-label="Bakgrundsbild ${n}"></button>`).join("")}</div>
   <div class="mgrp">Konto</div><button class="mi" id="mPw">Byt lösenord</button><hr class="msep"><button class="mi" id="mOut">Logga ut</button>`;
   m.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{theme.mode=b.dataset.tm;applyTheme();drawMenu()});
   m.querySelectorAll("[data-tb]").forEach(b=>b.onclick=()=>{theme.bg=+b.dataset.tb;theme.mode="bild";applyTheme();drawMenu()});
