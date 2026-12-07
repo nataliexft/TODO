@@ -770,6 +770,8 @@ body:has(#thread:not([hidden])) .btabs{display:none!important}
 body.m-ljus .thread .abar.sec .ab[data-act="klar"]{background:rgba(53,16,26,.08)!important}
 body.m-ljus .bar{color:var(--ink)!important;background:rgba(53,16,26,.08)!important}
 .nowc .k[data-open]{display:block;min-height:36px;padding-top:6px;cursor:pointer}
+.pwho{font-size:14px;font-weight:800;color:var(--ink);margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
+.day .pwho:first-of-type{border-top:0;padding-top:0;margin-top:8px}
 </style>
 </head>
 <body>
@@ -788,7 +790,7 @@ body.m-ljus .bar{color:var(--ink)!important;background:rgba(53,16,26,.08)!import
 <script src="config.js"></script>
 <script>
 {
-const CREATORS=["Natalie","Jakob"];
+const CREATORS=["Natalie","Jakob","Martin"];
 const TEAM=["Natalie","Kevin","Martin","Jakob","Petrus"];
 const AUTO=["Natalie","Kevin"];
 const PL={1:"Gör först",2:"Gör sedan",3:"Gör sist"};
@@ -1092,9 +1094,10 @@ function viewVeckor(){
     const ts=o.filter(t=>!waiting(t)&&!followOnly(t)&&eff(t)===dd&&!(hpOf(t)&&t.hp.date===dd)).sort((a,b)=>a.prio-b.prio||(a.order??0)-(b.order??0));
     const fs=FE.filter(e=>e.kind!=="wait"&&(e.date===dd||(dd===TODAY&&e.date<TODAY)));
     const hpG=[];hps.filter(t=>!ts.includes(t)).forEach(t=>{const k=[t.client,t.hp.type,t.hp.date,t.hp.time||""].join("|");const g=hpG.find(x=>x.k===k);if(g)g.ts.push(t);else hpG.push({k,ts:[t]})});
-    const rows=[...hpG.map(({ts:g})=>{const t=g[0],who=[...new Set(g.map(OWN).filter(Boolean))];return`<div class="drow hp" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(g.length>1?hpName(t.hp):showTitle(t))}</div><div class="m b">${esc(hpTxt(t.hp))}</div><div class="m">${who.length?(who.length>1?"Ansvariga: ":"Ansvarig: ")+esc(who.join(" och ")):"Saknar ansvarig"}</div></div>`}),
-      ...ts.map(t=>`<div class="drow" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div>${titleDup(t)?"":`<div class="v">${esc(showTitle(t))}</div>`}${hpLine(t)}<div class="m">${OWN(t)?"Ansvarig: "+esc(OWN(t)):"Saknar ansvarig"}</div>${ptsHtml(t)}</div>`),
-      ...fs.map(e=>`<div class="drow" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">Följ upp: ${esc(stripDot(fWhat(e)))}</div><div class="m">${OWN(e.t)?"Ansvarig: "+esc(OWN(e.t)):"Saknar ansvarig"}</div></div>`)];
+    const R2=[...hpG.map(({ts:g})=>({who:OWN(g[0]),html:(()=>{const t=g[0],who=[...new Set(g.map(OWN).filter(Boolean))];return`<div class="drow hp" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(g.length>1?hpName(t.hp):showTitle(t))}</div><div class="m b">${esc(hpTxt(t.hp))}</div><div class="m">${who.length?(who.length>1?"Ansvariga: ":"Ansvarig: ")+esc(who.join(" och ")):"Saknar ansvarig"}</div></div>`})()})),
+      ...ts.map(t=>({who:OWN(t),html:`<div class="drow" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div>${titleDup(t)?"":`<div class="v">${esc(showTitle(t))}</div>`}${hpLine(t)}${pf?`<div class="m">${OWN(t)?"Ansvarig: "+esc(OWN(t)):"Saknar ansvarig"}</div>`:""}${ptsHtml(t)}</div>`})),
+      ...fs.map(e=>({who:OWN(e.t),html:`<div class="drow" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">Följ upp: ${esc(stripDot(fWhat(e)))}</div>${pf?`<div class="m">${OWN(e.t)?"Ansvarig: "+esc(OWN(e.t)):"Saknar ansvarig"}</div>`:""}</div>`}))];
+    const rows=pf?R2.map(r=>r.html):[...TEAM,""].flatMap(p=>{const g=R2.filter(r=>(r.who||"")===p);return g.length?[`<div class="pwho">${p?esc(p):"Saknar ansvarig"}</div>`,...g.map(r=>r.html)]:[]});
     if(!rows.length&&(wd(dd)===0||wd(dd)===6))return;
     if(!rows.length&&dd!==TODAY){empt.push(dd);return}
     flush();h+=`<section class="gcard day${dd===TODAY?" today":""}"><div class="dh"><b>${dd===TODAY?"Idag":esc(dfull(dd))}${wd(dd)===0||wd(dd)===6?" (helg)":""}</b></div><div class="dsub">${dd===TODAY?esc(dfull(dd)):esc(relDays(dd).replace(/^./,c=>c.toUpperCase()))}</div>${rows.join("")||`<div class="none">Inget planerat${pf?" för "+esc(pf):""}</div>`}</section>`});
@@ -1106,7 +1109,7 @@ function viewVeckor(){
   const wl=o.filter(waiting);
   h+=`<div class="wkh">Väntar på kund</div><section class="gcard day">${wl.map(t=>`<div class="drow" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(showTitle(t))}</div>${t.wait.what&&!simW(t.wait.what,showTitle(t))?`<div class="m">Väntar på: ${esc(t.wait.what)}</div>`:""}<div class="m">${OWN(t)?"Ansvarig: "+esc(OWN(t)):"Saknar ansvarig"}</div><div class="m">${fol(t)?(fol(t)<=TODAY?"Följ upp idag":fol(t)===addD(TODAY,1)?"Följ upp imorgon":"Påminnelse "+esc(dlong(fol(t)).toLowerCase())):"Ingen påminnelse vald"}</div></div>`).join("")||`<div class="none">${pf?esc(pf)+" väntar":"Ni väntar"} inte på något just nu.</div>`}</section>`;
   const sp=spika.slice().sort((a,b)=>(a.order??0)-(b.order??0));
-  h+=`<div class="wkh">Datum att bestämma med kunden</div><section class="gcard day">${sp.map(s=>`<div class="li${s.done?" d":""}"><button class="cb${s.done?" on":""}" aria-label="${s.done?"Markera som inte bestämt":"Markera som bestämt"}" data-sk="${esc(s.id)}">${s.done?"✓":""}</button><span>${esc(s.text)}</span><button class="rm" data-sx="${esc(s.id)}" aria-label="Ta bort datum att bestämma: ${esc(s.text)}">✕</button></div>`).join("")}<label class="addp" style="display:block;padding:8px 0 2px"><input id="sN" placeholder="+ Lägg till datum att bestämma"></label></section>`;
+  const spo=sp.filter(x=>!x.done);if(spo.length)h+=`<div class="wkh">Datum att bestämma med kunden</div><section class="gcard day">${spo.map(s=>`<div class="li${s.done?" d":""}"><button class="cb${s.done?" on":""}" aria-label="${s.done?"Markera som inte bestämt":"Markera som bestämt"}" data-sk="${esc(s.id)}">${s.done?"✓":""}</button><span>${esc(s.text)}</span><button class="rm" data-sx="${esc(s.id)}" aria-label="Ta bort datum att bestämma: ${esc(s.text)}">✕</button></div>`).join("")}</section>`;
   return[h];
 }
 
@@ -1458,7 +1461,7 @@ NÄR – ARBETSDAG (due) OCH DEADLINE (hp):
 KALENDER: ${Array.from({length:21},(_,i)=>addD(TODAY,i)).map(d=>DAYL[wd(d)].toLowerCase()+" "+dlong(d).split(" ").slice(1).join(" ")+" = "+d).join(", ")}. dueText = bara klockslag ("kl. 13.00"). Ska uppgiften göras på kvällen eller på ledningsmötet: slot = "kväll", annars "".
 HÅLLPUNKT: nämns en inspelning, leverans, ett möte eller en deadline med datum som uppgiften leder fram till, fyll i "hp": {"type":"Inspelning"|"Leverans"|"Möte"|"Deadline","date":"YYYY-MM-DD","time":"13.00 eller tomt","label":"vad som ska vara klart eller ske, t.ex. Manus levereras till kunden eller Inspelning hos kunden"}. Annars "hp": null.
 PRIO = ordning: "hög prioritet" = 1, "medel" = 2, "lägre"/uppföljning = 3. Utan angiven prio: 1 om det ska beslutas idag, annars 2.
-Datum som återstår att bestämma med kund (utan att vara en punkt ovan) läggs i "spika" ("Kund – vad").
+DATUM ATT BESTÄMMA MED KUND ("boka filmdag med kund", "spika inspelningsdatum"): det görs alltid i ett möte eller samtal med kunden. Lägg det som en punkt under den uppgift där mötet eller samtalet med den kunden finns, så att det hamnar samma dag som mötet eller samtalet. Finns inget möte eller samtal med kunden i listan: lägg punkten på kundens uppgift för den dag som anges. "spika" ska alltid vara [].
 
 Befintliga öppna uppgifter i verktyget: ${JSON.stringify(existing)}
 Gäller en uppgift samma kund och ärende som en befintlig: sätt "dup" till dess id och lista alla punkter som står i listan för den, även sådana som redan finns. Annars "dup" tom.

@@ -333,7 +333,7 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "uppföljning sparad", async p => { await p.click("[data-ff] [data-fs]") });
   // två veckor och historik
   await step(ctx, "två veckor filter", async p => { await p.click("[data-v='veckor']"); await p.selectOption("#pfSel", "Kevin") });
-  await step(ctx, "datum att spika", async p => { await p.fill("#sN", "Kund Beta – datum för leverans"); await p.press("#sN", "Enter"); await p.locator("[data-sk]").first().click() });
+  await step(ctx, "dag för dag per person", async p => { await p.click("[data-v='veckor']"); await p.selectOption("#pfSel", ""); await p.waitForTimeout(200); const n = await p.locator(".day .pwho").count(); if (!n) throw new Error("Dag för dag grupperar inte per person när Alla i teamet är valt") });
   await step(ctx, "historik sök", async p => { await p.click("[data-v='historik']"); await p.fill("#hQ", "Iota"); if (!(await p.locator(".hrow").count())) throw new Error("Sökningen hittar inte den klara uppgiften") });
   await step(ctx, "teamet visa person", async p => { await p.click("[data-v='start']"); const b = p.locator("[data-tf]").first(); if (await b.count()) await b.click() });
   await step(ctx, "kommande öppnar uppgift", async p => { await p.click("[data-v='start']"); const e = p.locator(".ev").first(); if (await e.count()) { await e.click(); if (!(await p.locator("#thread .hcard").count())) throw new Error("Klick på kommande öppnar inte uppgiften") } });
@@ -464,6 +464,7 @@ async function runReal(browser, view, theme) {
   for (const who of ["natalie", "kevin", "martin", "jakob", "petrus"]) {
     await login(ctx, who + "@test.se");
     await step(ctx, `${who} start`, async p => { await p.waitForSelector("#main", { timeout: 3000 }) });
+    if (["natalie", "jakob", "martin"].includes(who)) expect((await page.locator("#bMorning").count()) > 0, ctx, who + " skapar dagens TO DO", who + " ser inte Skapa dagens TO DO");
     if (who === "natalie") { await page.waitForSelector(".st-h", { timeout: 3000 }).catch(() => { }); await page.waitForTimeout(300) } if (who === "natalie") expect((await page.locator("#main", { hasText: "Tillagd av Jakob" }).count()) > 0, ctx, "uppgift från Jakob", "En uppgift som Jakob lagt in åt Natalie visar inte att den kommer från Jakob");
     await step(ctx, `${who} start nederst`, async p => { await p.evaluate(() => { const m = document.getElementById("main"); m.scrollTop = m.scrollHeight; window.scrollTo(0, document.body.scrollHeight) }) });
     if (who === "natalie" || who === "kevin") {

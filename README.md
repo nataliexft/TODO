@@ -24,13 +24,13 @@ Teamets gemensamma TO DO för Natalie, Kevin, Martin, Jakob och Petrus.
 
 ## Skapa dagens TO DO med ett klick (Claude direkt)
 
-Knappen skickar listan till funktionen `skapa-todo` i Supabase. Funktionen frågar Claude och skickar tillbaka uppgifterna. Claude-nyckeln ligger bara i Supabase och syns aldrig i webbläsaren eller i repot. Bara Natalie och Jakob kan använda funktionen.
+Knappen skickar listan till funktionen `skapa-todo` i Supabase. Funktionen frågar Claude och skickar tillbaka uppgifterna. Claude-nyckeln ligger bara i Supabase och syns aldrig i webbläsaren eller i repot. Bara Natalie, Jakob och Martin kan använda funktionen.
 
 Engångsinställning:
 
 1. Skapa en API-nyckel på console.anthropic.com (API Keys). Fyll på kredit och sätt ett månadstak under Limits.
 2. Supabase → Edge Functions → Deploy a new function → Via Editor. Döp den till `skapa-todo` och klistra in koden från `supabase/functions/skapa-todo/index.ts`. Klicka Deploy.
-3. I funktionens inställningar: stäng av "Verify JWT". Funktionen kontrollerar själv att det är Natalie eller Jakob som är inloggad.
+3. I funktionens inställningar: stäng av "Verify JWT". Funktionen kontrollerar själv att det är Natalie, Jakob eller Martin som är inloggad.
 4. Supabase → Edge Functions → Secrets → Add new secret: namn `ANTHROPIC_API_KEY`, värde = nyckeln.
 
 Saknas nyckeln eller funktionen fungerar knappen som förut: listan kopieras och du klistrar in den i Claude.
