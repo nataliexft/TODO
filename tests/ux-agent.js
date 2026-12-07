@@ -46,7 +46,7 @@ const server = http.createServer((q, r) => { let f = decodeURIComponent(q.url.sp
 async function audit(page, where) {
   return page.evaluate((where) => {
     const M = document.getElementById("main"), MR = M && M.getBoundingClientRect();
-    const out = [], vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (!(r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05 && !e.closest("[hidden]"))) return false; if (M && M.contains(e) && (r.bottom <= MR.top + 2 || r.top >= MR.bottom - 2)) return false; return r.bottom > 0 && r.top < innerHeight };
+    const out = [], vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); if (!(r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05 && !e.closest("[hidden]") && !e.closest(".leaving"))) return false; if (M && M.contains(e) && (r.bottom <= MR.top + 2 || r.top >= MR.bottom - 2)) return false; return r.bottom > 0 && r.top < innerHeight };
     const W = innerWidth, label = e => ((e.innerText || "").trim() || [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ").trim() || e.getAttribute("aria-label") || e.className || e.tagName).replace(/\s+/g, " ").slice(0, 60) + (e.className ? " [" + String(e.className).slice(0, 30) + " i " + String(e.parentElement && e.parentElement.className).slice(0, 30) + "]" : " [" + e.tagName.toLowerCase() + " i " + String(e.parentElement && e.parentElement.className).slice(0, 30) + "]");
     const add = (regel, text) => out.push({ regel, text, where });
     if (document.documentElement.scrollWidth > W + 1) add("Scroll åt sidan", `Sidan är ${document.documentElement.scrollWidth}px bred men skärmen ${W}px`);
@@ -208,7 +208,7 @@ async function deadClicks(ctx, scopeSel, name) {
   for (let i = 0; i < Math.min(n, 14); i++) {
     const b = page.locator(`${scopeSel} button:visible`).nth(i); if (!(await b.count())) break;
     const lab = (await b.innerText().catch(() => "")).trim(); if (!lab || /Logga ut|Ta bort|Ja, ta bort|Stäng/.test(lab)) continue;
-    const snap = () => page.evaluate(() => document.body.innerText + "|" + document.querySelectorAll(".nf,.ia,.sheet,.toast:not([hidden])").length + "|" + (document.getElementById("thread").hidden ? 0 : 1) + "|" + document.querySelectorAll(".on").length);
+    const snap = () => page.evaluate(() => document.body.innerText + "|" + document.querySelectorAll(".nf,.ia,.sheet,.toast:not([hidden])").length + "|" + (document.getElementById("thread").hidden ? 0 : 1) + "|" + document.querySelectorAll(".on").length + "|" + document.querySelectorAll(".leaving").length);
     const a = await snap(); await b.click({ timeout: 2000 }).catch(() => { }); await page.waitForTimeout(250); const c = await snap();
     if (a === c) F.push({ regel: "Knappen gör ingenting", text: `${name}: "${lab}"`, where: ctx.tag });
     (await audit(page, `${ctx.tag} · ${name} efter "${lab}"`)).forEach(x => F.push(x));
@@ -235,8 +235,8 @@ async function runFlows(browser, view, theme) {
   await login(ctx, "natalie@test.se");
   await step(ctx, "start", async p => { await p.waitForSelector(".nowc", { timeout: 3000 }) });
   if (theme === "bild" && view.name === "laptop") { await deadClicks(ctx, ".nowc", "Gör nu-kortet"); await p_open(ctx, "t3"); await deadClicks(ctx, "#thread", "Uppgiftspanelen"); await page.evaluate(x => { localStorage.mockdb = x }, s); await page.reload(); await page.waitForTimeout(700); }
-  await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); const n = await p.locator(".nf:visible").count(); if (n !== 1) throw new Error(`Anteckningsrutan visas ${n} gånger`) });
-  await step(ctx, "skriv lång anteckning", async p => { await p.fill(".nf .nfi", LONG) });
+  await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); await p.waitForTimeout(200); if (await p.locator(".nf:visible").count()) throw new Error("En avbockad punkt öppnar ett skrivfält i stället för att bara bli klar") });
+  await step(ctx, "skriv lång anteckning", async p => { await p.evaluate(() => { const c = document.querySelector(".nowc [data-open]"); c && c.click() }); await p.waitForSelector("#thread [data-ne]", { timeout: 3000 }); await p.click("#thread [data-ne]"); await p.fill(".nf .nfi", LONG) });
   await step(ctx, "spara anteckning", async p => { await p.click(".nf [data-ns]") });
   if (view.name === "mobil") await step(ctx, "gör nu på mobil har en huvudknapp", async p => { const n = await p.locator(".nowc .nacts button").count(); if (n > 2) throw new Error("Gör nu-kortet på mobilen visar " + n + " knappar, ska vara Klar och Fler val"); if (await p.locator(".side2").count()) throw new Error("Start på mobilen visar Teamet idag och Kommande två veckor, ska bara visa din dag"); await p.click(".nowc [data-more]"); if (!(await p.locator(".nowc [data-ia^='flytta']").count())) throw new Error("Fler val visar inte Flytta") });
   await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", LONG) });
