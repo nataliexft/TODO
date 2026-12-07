@@ -779,6 +779,7 @@ body.m-ljus .bar{color:var(--ink)!important;background:rgba(53,16,26,.08)!import
 @keyframes popcb{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
 .cb.on{animation:popcb .35s ease}
 .toast.ok .tick{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-weight:900;flex:none;animation:popcb .45s ease}
+@media (max-width:600px){.rowpts .rw{padding:4px 0}.toast button{min-width:48px}}
 .klarb{width:100%;margin:8px 0 4px;min-height:48px;font-size:15.5px}
 .thread .lbl+.abar{margin-top:4px}
 </style>
@@ -1067,7 +1068,7 @@ function viewStart(){
   const myQ=open().filter(t=>!shown.has(t.id)&&!wl.includes(t)&&Object.entries(t.asks||{}).some(([p,a])=>a===me&&p!==me&&!(t.replied||{})[p]));
   if(myQ.length)L+=`<div class="secl">Du väntar på svar</div>${myQ.map(t=>{const ps=Object.entries(t.asks||{}).filter(([p,a])=>a===me&&p!==me&&!(t.replied||{})[p]).map(([p])=>p);return`<div class="gcard srow" data-tid="${esc(t.id)}" data-open="${esc(t.id)}"><div class="txt"><div class="k">${esc(t.client)}</div><div class="v">${esc(showTitle(t))}</div><div class="m">Du har frågat ${esc(ps.join(" och "))}:</div><div class="wq">${esc(askText(t,ps[0]))}</div></div></div>`}).join("")}`;
   if(eve.length)L+=`<div class="secl">Ikväll</div>${eve.map(x=>nowX===x?nowCard(x):sRow(x)).join("")}`;
-  const up=open().filter(t=>OWN(t)===me&&!waiting(t)&&isD(t.due)&&t.due>TODAY&&t.due<=addD(TODAY,14)).sort((a,b)=>a.due.localeCompare(b.due)||a.prio-b.prio);
+  const up=open().filter(t=>OWN(t)===me&&!shown.has(t.id)&&!waiting(t)&&isD(t.due)&&t.due>TODAY&&t.due<=addD(TODAY,14)).sort((a,b)=>a.due.localeCompare(b.due)||a.prio-b.prio);
   if(up.length){L+=`<div class="secl">Kommande dagar</div>`;let lastD="";up.forEach(t=>{if(t.due!==lastD){lastD=t.due;L+=`<div class="upday">${t.due===addD(TODAY,1)?"Imorgon, "+esc(dlong(t.due).toLowerCase()):esc(dlong(t.due))}</div>`}const h=hpOf(t);
     L+=`<div class="gcard srow up" data-tid="${esc(t.id)}" data-open="${esc(t.id)}"><div class="txt"><div class="k">${esc(t.client)}</div>${titleDup(t)?"":`<div class="v">${esc(showTitle(t))}</div>`}${byOther(t)?`<div class="m">Tillagd av ${esc(byOther(t))}</div>`:""}${hpLine(t)}${estLine(t)}${ptsHtml(t)}</div></div>`});
     L+=`<button class="more2" data-v2="veckor">Visa alla uppgifter dag för dag</button>`}

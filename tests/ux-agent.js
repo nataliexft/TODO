@@ -235,9 +235,10 @@ async function runFlows(browser, view, theme) {
   await login(ctx, "natalie@test.se");
   await step(ctx, "start", async p => { await p.waitForSelector(".nowc", { timeout: 3000 }) });
   if (theme === "bild" && view.name === "laptop") { await deadClicks(ctx, ".nowc", "Gör nu-kortet"); await p_open(ctx, "t3"); await deadClicks(ctx, "#thread", "Uppgiftspanelen"); await page.evaluate(x => { localStorage.mockdb = x }, s); await page.reload(); await page.waitForTimeout(700); }
-  await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); await p.waitForTimeout(200); if (await p.locator(".nf:visible").count()) throw new Error("En avbockad punkt öppnar ett skrivfält i stället för att bara bli klar") });
-  await step(ctx, "skriv lång anteckning", async p => { await p.evaluate(() => { const c = document.querySelector(".nowc [data-open]"); c && c.click() }); await p.waitForSelector("#thread [data-ne]", { timeout: 3000 }); await p.click("#thread [data-ne]"); await p.fill(".nf .nfi", LONG) });
+  await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); await p.waitForTimeout(300); if (await p.locator(".nf:visible").count()) throw new Error("En avbockad punkt öppnar ett skrivfält i stället för att bara bli klar"); const u = p.locator("#tUndo"); if (await p.locator(".toast.ok:not([hidden])").count() && await u.count()) { await u.click(); await p.waitForTimeout(400) } });
+  await step(ctx, "skriv lång anteckning", async p => { await p.evaluate(() => { const c = document.querySelector(".nowc [data-open]"); c && c.click() }); await p.waitForSelector("#thread", { state: "visible", timeout: 3000 }); if (!(await p.locator("#thread [data-ne]").count())) { const k = p.locator("#thread .rw:not(.d) [data-tk]").first(); if (await k.count()) { await k.click(); await p.waitForTimeout(400) } } await p.waitForSelector("#thread [data-ne]", { timeout: 3000 }); await p.click("#thread [data-ne]"); await p.fill(".nf .nfi", LONG) });
   await step(ctx, "spara anteckning", async p => { await p.click(".nf [data-ns]") });
+  await step(ctx, "tillbaka till dagen", async p => { await p.waitForTimeout(300); const r = p.locator("#fReopen"); if (await r.count()) { await r.click(); await p.waitForTimeout(300) } await p.keyboard.press("Escape"); await p.waitForTimeout(200) });
   if (view.name === "mobil") await step(ctx, "gör nu på mobil har en huvudknapp", async p => { const n = await p.locator(".nowc .nacts button").count(); if (n > 2) throw new Error("Gör nu-kortet på mobilen visar " + n + " knappar, ska vara Klar och Fler val"); if (await p.locator(".side2").count()) throw new Error("Start på mobilen visar Teamet idag och Kommande två veckor, ska bara visa din dag"); await p.click(".nowc [data-more]"); if (!(await p.locator(".nowc [data-ia^='flytta']").count())) throw new Error("Fler val visar inte Flytta") });
   await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", LONG) });
   await step(ctx, "väntar på kund sparad", async p => { await p.click("[data-ias^='vantar']") });
@@ -399,9 +400,10 @@ async function runReliability(browser) {
     if (!Object.values(t3.items || {}).some(i => i.done)) fail("Kevins avbockning försvann vid samtidig ändring");
     // 4. Fråga mellan personer kommer fram
     st = "4. Fråga mellan personer kommer fram";
-    await K.evaluate(() => document.querySelector('[data-v="start"]').click()); await K.waitForTimeout(300);
+    await K.keyboard.press("Escape"); await K.waitForTimeout(200); await K.evaluate(() => document.querySelector('[data-v="start"]').click()); await K.waitForTimeout(300);
     const asked = await K.evaluate(() => { const b = document.querySelector('.nowc [data-ia^="kommentera"]'); if (!b) return false; b.click(); return true });
     if (asked) { await K.waitForTimeout(200); await K.fill("#iaC", "Kan du ringa kunden om parkeringen?"); const tg = K.locator("[data-iat='Natalie']"); if (await tg.count()) await tg.click(); await K.click("[data-ias^='kommentera']"); await K.waitForTimeout(500);
+      await N.keyboard.press("Escape"); await N.evaluate(() => document.querySelector('[data-v="start"]').click()); await N.waitForTimeout(300);
       if (!(await waitFor(N, () => { const c = document.querySelector("#main .cols2 > div:first-child"); return c && /Kevin frågar/.test(c.innerText) && /parkeringen/.test(c.innerText) }))) fail("Kevins fråga till Natalie syns inte i Natalies dag") }
     // 5. Ingenting mellan stolarna: varje öppen uppgift ska synas i Två veckor (Alla)
     st = "5. Ingenting mellan stolarna: varje öppen uppgift ska";
