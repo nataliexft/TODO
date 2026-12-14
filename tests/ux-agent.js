@@ -203,13 +203,17 @@ const expect = (cond, ctx, name, text) => { if (!cond) F.push({ regel: "Fel resu
 async function login(ctx, who) { await ctx.page.evaluate(e => { localStorage.mocksess = JSON.stringify({ user: { id: "u-" + e, email: e } }) }, who); await ctx.page.reload(); await ctx.page.waitForTimeout(900) }
 
 // Klickar varje knapp i en yta och kontrollerar att något synligt händer (agent 1, monkey-del)
-async function deadClicks(ctx, scopeSel, name) {
-  const { page } = ctx; const n = await page.locator(`${scopeSel} button:visible`).count();
-  for (let i = 0; i < Math.min(n, 14); i++) {
-    const b = page.locator(`${scopeSel} button:visible`).nth(i); if (!(await b.count())) break;
-    const lab = (await b.innerText().catch(() => "")).trim(); if (!lab || /Logga ut|Ta bort|Ja, ta bort|Stäng/.test(lab)) continue;
-    const snap = () => page.evaluate(() => document.body.innerText + "|" + document.querySelectorAll(".nf,.ia,.sheet,.toast:not([hidden])").length + "|" + (document.getElementById("thread").hidden ? 0 : 1) + "|" + document.querySelectorAll(".on").length + "|" + document.querySelectorAll(".leaving").length);
-    const a = await snap(); await b.click({ timeout: 2000 }).catch(() => { }); await page.waitForTimeout(250); const c = await snap();
+async function deadClicks(ctx, scopeSel, name, setup) {
+  // Varje knapp och varje datumval i ytan ska göra något synligt. Ytan byggs upp på nytt före varje klick.
+  const { page } = ctx; const sel = `${scopeSel} button:visible, ${scopeSel} label:has(input[type=date]):visible`;
+  const prep = async () => { await page.evaluate(() => { window.__picker = 0; HTMLInputElement.prototype.showPicker = function () { window.__picker++ } }); if (setup) { await setup(); await page.waitForTimeout(250) } };
+  await prep(); const n = await page.locator(sel).count();
+  for (let i = 0; i < Math.min(n, 16); i++) {
+    if (i) await prep();
+    const b = page.locator(sel).nth(i); if (!(await b.count())) break;
+    const lab = (await b.innerText().catch(() => "")).trim().split("\n")[0]; if (!lab || /Logga ut|Ta bort|Stäng|Tillbaka/.test(lab)) { await page.reload(); await page.waitForTimeout(700); continue }
+    const snap = () => page.evaluate(() => document.body.innerText + "|" + document.querySelectorAll(".nf,.ia,.sheet,.toast:not([hidden])").length + "|" + (document.getElementById("thread").hidden ? 0 : 1) + "|" + document.querySelectorAll(".on").length + "|" + document.querySelectorAll(".leaving").length + "|" + (document.getElementById("menu") || {}).hidden + "|" + window.__picker + "|" + scrollY + "|" + document.querySelectorAll("details[open]").length);
+    const a = await snap(); await b.click({ timeout: 2000 }).catch(() => { }); await page.waitForTimeout(300); const c = await snap();
     if (a === c) F.push({ regel: "Knappen gör ingenting", text: `${name}: "${lab}"`, where: ctx.tag });
     (await audit(page, `${ctx.tag} · ${name} efter "${lab}"`)).forEach(x => F.push(x));
     await page.keyboard.press("Escape"); await page.reload(); await page.waitForTimeout(700);
@@ -234,7 +238,16 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "inloggning", async p => { if (!(await p.$("#lf"))) throw new Error("Inloggningen visas inte") });
   await login(ctx, "natalie@test.se");
   await step(ctx, "start", async p => { await p.waitForSelector(".nowc", { timeout: 3000 }) });
-  if (theme === "bild" && view.name === "laptop") { await deadClicks(ctx, ".nowc", "Gör nu-kortet"); await p_open(ctx, "t3"); await deadClicks(ctx, "#thread", "Uppgiftspanelen"); await page.evaluate(x => { localStorage.mockdb = x }, s); await page.reload(); await page.waitForTimeout(700); }
+  if (theme === "bild" && (view.name === "laptop" || view.name === "mobil")) {
+    const go = v => async () => { await page.click(`[data-v='${v}']`).catch(() => { }) };
+    await deadClicks(ctx, ".nowc", "Gör nu-kortet", go("start"));
+    await deadClicks(ctx, "#thread", "Uppgiftspanelen", async () => { await page.keyboard.press("Escape"); await p_open(ctx, "t3") });
+    await deadClicks(ctx, ".nowc .ia", "Flytta i Gör nu-kortet", async () => { await go("start")(); const m = page.locator(".nowc [data-more]"); if (await m.count()) await m.click(); await page.click(".nowc [data-ia^='flytta']").catch(() => { }) });
+    await deadClicks(ctx, "#thread .ia", "Flytta i uppgiften", async () => { await page.keyboard.press("Escape"); await p_open(ctx, "t3"); await page.click("#thread [data-act='flytta']").catch(() => { }) });
+    for (const v of ["team", "veckor", "historik"]) await deadClicks(ctx, "#main", "Vyn " + v, go(v));
+    await deadClicks(ctx, "#menu", "Menyn", async () => { await page.click("#bMe").catch(() => { }) });
+    await page.evaluate(x => { localStorage.mockdb = x }, s); await page.reload(); await page.waitForTimeout(700); await go("start")();
+  }
   await step(ctx, "bocka av punkt", async p => { await p.click(".nowc .rw:not(.d) [data-tk]"); await p.waitForTimeout(300); if (await p.locator(".nf:visible").count()) throw new Error("En avbockad punkt öppnar ett skrivfält i stället för att bara bli klar"); const u = p.locator("#tUndo"); if (await p.locator(".toast.ok:not([hidden])").count() && await u.count()) { await u.click(); await p.waitForTimeout(400) } });
   await step(ctx, "skriv lång anteckning", async p => { await p.evaluate(() => { const c = document.querySelector(".nowc [data-open]"); c && c.click() }); await p.waitForSelector("#thread", { state: "visible", timeout: 3000 }); if (!(await p.locator("#thread [data-ne]").count())) { const k = p.locator("#thread .rw:not(.d) [data-tk]").first(); if (await k.count()) { await k.click(); await p.waitForTimeout(400) } } await p.waitForSelector("#thread [data-ne]", { timeout: 3000 }); await p.click("#thread [data-ne]"); await p.fill(".nf .nfi", LONG) });
   await step(ctx, "spara anteckning", async p => { await p.click(".nf [data-ns]") });
