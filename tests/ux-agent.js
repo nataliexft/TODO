@@ -205,7 +205,7 @@ async function login(ctx, who) { await ctx.page.evaluate(e => { localStorage.moc
 // Klickar varje knapp i en yta och kontrollerar att något synligt händer (agent 1, monkey-del)
 async function deadClicks(ctx, scopeSel, name, setup) {
   // Varje knapp och varje datumval i ytan ska göra något synligt. Ytan byggs upp på nytt före varje klick.
-  const { page } = ctx; const sel = `${scopeSel} button:visible, ${scopeSel} label:has(input[type=date]):visible`;
+  const { page } = ctx; const sel = `${scopeSel} button:not([disabled]):visible, ${scopeSel} label:has(input[type=date]):visible`;
   const prep = async () => { await page.evaluate(() => { window.__picker = 0; HTMLInputElement.prototype.showPicker = function () { window.__picker++ } }); if (setup) { await setup(); await page.waitForTimeout(250) } };
   await prep(); const n = await page.locator(sel).count();
   for (let i = 0; i < Math.min(n, 16); i++) {

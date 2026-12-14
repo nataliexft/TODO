@@ -256,6 +256,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .seg button{padding:6px 12px;border-radius:20px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600;min-height:32px}
 .seg button:hover{background:rgba(255,255,255,.14)}
 .seg button.on{background:#fff;color:var(--wine)}
+.seg button.on[disabled]{opacity:1;cursor:default;color:var(--wine)}
 .row2{display:flex;gap:8px;flex-wrap:wrap}
 .row2 input[type=date]{max-width:170px}
 .tit{font-size:20px;font-weight:800;border-color:transparent;background:none;padding:2px 0}
@@ -1227,7 +1228,7 @@ function drawMenu(){const m=$("menu");
       const{error}=await SB.auth.updateUser({password:a});M2.innerHTML=error?'<div class="err">Det gick inte att byta lösenord. Försök igen.</div>':'<div class="ok">Lösenordet är bytt.</div>';if(!error){$("pw1").value="";$("pw2").value=""}};
     setTimeout(()=>{try{$("pw1").focus()}catch(e){}},0);return}
   m.innerHTML=`<div class="who"><b>${esc(me)}</b><small>Inloggad</small></div>
-  <div class="mgrp">Utseende</div><div class="mh">Läge</div><div class="seg">${[["bild","Bild"],["mork","Mörkt"],["ljus","Ljust"]].map(([k,n])=>`<button class="${theme.mode===k?"on":""}" data-tm="${k}">${n}</button>`).join("")}</div>
+  <div class="mgrp">Utseende</div><div class="mh">Läge</div><div class="seg">${[["bild","Bild"],["mork","Mörkt"],["ljus","Ljust"]].map(([k,n])=>`<button class="${theme.mode===k?"on":""}" data-tm="${k}"${theme.mode===k?' disabled aria-pressed="true"':""}>${n}</button>`).join("")}</div>
   <div class="mh">Bakgrundsbild</div><div class="thumbs">${(WIDE.matches?[1,2,3,5]:[1,2,3]).map(n=>`<button class="${theme.mode==="bild"&&theme.bg===n?"on":""}" data-tb="${n}" style="background-image:url(bg/bg${n}-t.jpg)" aria-label="Bakgrundsbild ${n}"></button>`).join("")}</div>
   <div class="mgrp">Konto</div><button class="mi" id="mPw">Byt lösenord</button><hr class="msep"><button class="mi" id="mOut">Logga ut</button>`;
   m.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{theme.mode=b.dataset.tm;applyTheme();drawMenu()});
