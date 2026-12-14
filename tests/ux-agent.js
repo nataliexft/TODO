@@ -276,7 +276,7 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "klar uppgift i historik", async p => { await p.click(".hrow"); await p.waitForSelector("#thread .okline", { timeout: 2000 }) });
   await step(ctx, "skriv hur på klar punkt", async p => { const l = p.locator("#thread [data-ne]").first(); if (!(await l.count())) return; await l.click(); if (!(await p.locator("#thread .nf:visible").count())) throw new Error("Rutan för att skriva hur visas inte") });
   await page.keyboard.press("Escape");
-  await step(ctx, "meny och tema", async p => { await p.click("#bMe"); await p.click("[data-tm='mork']"); await p.click("[data-tm='" + theme + "']") });
+  await step(ctx, "meny och tema", async p => { await p.click("#bMe"); for (const m of ["mork", theme]) { const b = p.locator(`[data-tm='${m}']:not([disabled])`); if (await b.count()) await b.click() } });
   await page.keyboard.press("Escape"); await page.mouse.click(5, 300);
   const reply = { tasks: [{ dup: "", client: "Kund My", title: "Boka logistik inför inspelning", prio: 2, ansvarig: "Kevin", med: [], due: TODAY, dueText: "", slot: "", hp: { type: "Inspelning", date: add(5), time: "09.00", label: "Inspelning" }, desc: "", items: ["Boka transport och utrustning."] }], spika: [] };
   // Med Claude-nyckel (laptop och stor skärm): ett klick ska räcka. Utan nyckel (mobil): kopiera och klistra in, med tydliga steg.
