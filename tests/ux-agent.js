@@ -128,7 +128,7 @@ async function audit(page, where) {
     clickables.forEach(e => { const t = (e.innerText || "").trim(); if (t && t.length <= 1 && !e.getAttribute("aria-label")) add("Knapp utan namn", `"${t}"`) });
     // sidhuvudet: logga och meny på samma rad
     const lg = document.querySelector(".top .logo"), av = document.getElementById("bMe");
-    if (lg && av && vis(av) && Math.abs(lg.getBoundingClientRect().top - av.getBoundingClientRect().top) > 12) add("Sidhuvudet bryts", "Menyknappen hamnar på en egen rad under loggan");
+    if (innerWidth <= 760 && lg && av && vis(av) && Math.abs(lg.getBoundingClientRect().top - av.getBoundingClientRect().top) > 12) add("Sidhuvudet bryts", "Menyknappen hamnar på en egen rad under loggan");
     // aviseringen får inte täcka knappar, fält eller det man arbetar med
     const tst = document.getElementById("toast");
     if (tst && !tst.hidden && tst.offsetParent) { const tr = tst.getBoundingClientRect();
