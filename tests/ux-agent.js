@@ -247,6 +247,7 @@ async function runFlows(browser, view, theme) {
   if (waited.find(x => x.id !== "t11")) { waited[0] = waited.find(x => x.id !== "t11"); await step(ctx, "öppna väntande uppgift", async p => { await p.evaluate(id => { document.querySelector(`[data-open="${id}"]`)?.click() }, waited[0].id) }); }
   await page.keyboard.press("Escape");
   await step(ctx, "flytta öppen", async p => { const b = p.locator(".nowc [data-ia^='flytta']"); if (!(await b.count())) return; await b.click() });
+  await step(ctx, "välj dag öppnar kalendern", async p => { await p.evaluate(() => { window.__picker = 0; HTMLInputElement.prototype.showPicker = function () { window.__picker++ } }); const c = p.locator(".nowc .ia label.chip").first(); if (!(await c.count())) return; await c.click(); if (!(await p.evaluate(() => window.__picker))) throw new Error("Klick på Välj dag öppnar inte kalendern") });
   await step(ctx, "flytta till imorgon", async p => { const b = p.locator(".ia [data-iam]"); if (!(await b.count())) return; await b.first().click() });
   await step(ctx, "kommentar öppen", async p => { const b = p.locator(".nowc [data-ia^='kommentera']"); if (!(await b.count())) return; await b.click(); await p.fill("#iaC", LONG); await p.click("[data-iat='Kevin']") });
   await step(ctx, "kommentar skickad", async p => { const b = p.locator("[data-ias^='kommentera']"); if (!(await b.count())) return; await b.click() });

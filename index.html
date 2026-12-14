@@ -1268,6 +1268,8 @@ function moveTo(t,d,o){const from=t.due||"";if(d===from)return;let newDl=null;{c
 function openTask(id,a){if(id!==sel)editOpen=false;return openTask0(id,a)}
 function openTask0(id,a){const same=sel===id&&mode==="task";if(!same&&mode==="idle")lastOpener=document.activeElement;sel=id;mode="task";act=a||"";editDesc=descDraft[id]!=null;tagSel=new Set();dirty=false;markSeen(id);closeMenu();renderThread();renderMain();if(!same){const T=$("thread");if(T){T.scrollTop=0;T.querySelectorAll(".th-b").forEach(b=>b.scrollTop=0)}dlgOpen("Uppgift: "+((tasks.find(x=>x.id===id)||{}).title||""))}}
 let lastOpener=null;
+/* Datumfält: ett klick var som helst på knappen öppnar kalendern, även i Chrome på dator */
+document.addEventListener("click",e=>{const i=e.target.closest&&(e.target.matches('input[type="date"]')?e.target:(e.target.closest("label")||{querySelector:()=>null}).querySelector('input[type="date"]'));if(i&&!i.disabled&&typeof i.showPicker==="function"){try{i.showPicker()}catch(x){}}},true);
 let ignorePop=false;
 window.addEventListener("popstate",()=>{if(ignorePop){ignorePop=false;return}const T=$("thread");if(T&&!T.hidden)closeThread()});
 function dlgOpen(label){const T=$("thread");try{if(!(history.state&&history.state.panel))history.pushState({panel:1},"")}catch(e){}T.setAttribute("role","dialog");T.setAttribute("aria-modal","true");T.setAttribute("aria-label",label||"Uppgift");["main","side"].forEach(i=>{const e=$(i);if(e)e.inert=true});setTimeout(()=>{const x=$("tX");if(x&&!T.contains(document.activeElement))x.focus({preventScroll:true})},30)}
