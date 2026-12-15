@@ -224,6 +224,7 @@ async function deadClicks(ctx, scopeSel, name, setup) {
 }
 
 const LONG = "Ringde kunden och gick igenom feedbacken punkt för punkt. De vill byta musik i film två, korta introt med tre sekunder och lägga till logga i slutet. Skickar ny version på fredag.";
+const LONGW = "Skickade version två med ny musik och kortare intro. Kunden återkommer med godkännande eller sista ändringar senast på fredag eftermiddag.";
 async function runFlows(browser, view, theme) {
   const tag = `${view.name}-${theme}`;
   const context = await browser.newContext({ ...(view.device ? devices[view.device] : { viewport: view.size }), deviceScaleFactor: 1 });
@@ -256,7 +257,7 @@ async function runFlows(browser, view, theme) {
   await step(ctx, "spara anteckning", async p => { await p.click(".nf [data-ns]") });
   await step(ctx, "tillbaka till dagen", async p => { await p.waitForTimeout(300); const r = p.locator("#fReopen"); if (await r.count()) { await r.click(); await p.waitForTimeout(300) } await p.keyboard.press("Escape"); await p.waitForTimeout(200) });
   if (view.name === "mobil") await step(ctx, "gör nu på mobil har en huvudknapp", async p => { const n = await p.locator(".nowc .nacts button").count(); if (n > 2) throw new Error("Gör nu-kortet på mobilen visar " + n + " knappar, ska vara Klar och Fler val"); if (await p.locator(".side2").count()) throw new Error("Start på mobilen visar Teamet idag och Kommande två veckor, ska bara visa din dag"); await p.click(".nowc [data-more]"); if (!(await p.locator(".nowc [data-ia^='flytta']").count())) throw new Error("Fler val visar inte Flytta") });
-  await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", LONG) });
+  await step(ctx, "väntar på kund öppen", async p => { await p.click(".nowc [data-ia^='vantar']"); await p.fill("#iaW", LONGW) });
   await step(ctx, "väntar på kund sparad", async p => { await p.click("[data-ias^='vantar']") });
   const waited = (await db(page)).filter(x => x.data.wait && x.data.wait.on === "kund");
   expect(waited.length === 2, ctx, "väntar på kund", `${waited.length} uppgifter väntar, förväntat 2`);
