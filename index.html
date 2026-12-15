@@ -868,15 +868,17 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const addD=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
 const wd=s=>new Date(s+"T12:00").getDay();
 const nextWork=s=>{let d=addD(s,1);while(wd(d)===0||wd(d)===6)d=addD(d,1);return d};
+const SD=(()=>{try{return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Stockholm",year:"numeric",month:"2-digit",day:"2-digit"})}catch(e){return null}})();
+const dOf=t=>{if(!t)return"";if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;const d=new Date(t);if(isNaN(d))return String(t).slice(0,10);return SD?SD.format(d):iso(d)};
 let TODAY,TD,TOM,NEXTMON;
-function setDay(){TODAY=iso(new Date());TD=new Date(TODAY+"T12:00");TOM=nextWork(TODAY);let d=addD(TODAY,1);while(wd(d)!==1)d=addD(d,1);NEXTMON=d}
+function setDay(){TODAY=SD?SD.format(new Date()):iso(new Date());TD=new Date(TODAY+"T12:00");TOM=nextWork(TODAY);let d=addD(TODAY,1);while(wd(d)!==1)d=addD(d,1);NEXTMON=d}
 setDay();
 const dl=s=>{const d=new Date(s+"T12:00");return DAYL[d.getDay()].toLowerCase()+" "+d.getDate()+" "+MON[d.getMonth()]};
 const dlong=s=>{const d=new Date(s+"T12:00");return DAYL[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()]};
 const week=s=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+3-(d.getDay()+6)%7);const y=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-y)/864e5-3+(y.getDay()+6)%7)/7)};
 const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||"");
 const daysSince=t=>t?Math.max(0,Math.round((new Date(TODAY+"T12:00")-new Date(t.slice(0,10)+"T12:00"))/864e5)):0;
-const stamp=t=>{if(!t)return"";const d=new Date(t);const day=iso(d)===TODAY?"idag":DAYS[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()];return day+" kl. "+String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")};
+const stamp=t=>{if(!t)return"";const d=new Date(t);const day=dOf(t)===TODAY?"idag":DAYS[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()];return day+" kl. "+String(d.getHours()).padStart(2,"0")+"."+String(d.getMinutes()).padStart(2,"0")};
 
 let me="",locked=false,view="start",pf="";
 try{me=localStorage.getItem("xft-me")||"";view=localStorage.getItem("xft-v6")||"start"}catch(e){}
@@ -888,7 +890,7 @@ const items=t=>Object.entries(t.items||{}).filter(([k,v])=>v&&v.text).map(([k,v]
 const asked=t=>Object.entries(t.asks||{}).filter(([k,v])=>v&&TEAM.includes(k)).map(([k])=>k);
 const live=()=>tasks.filter(t=>!t.archived);
 const open=()=>live().filter(t=>!t.done);
-const doneToday=()=>live().filter(t=>t.done&&(t.doneAt||"").slice(0,10)===TODAY);
+const doneToday=()=>live().filter(t=>t.done&&dOf(t.doneAt)===TODAY);
 const eff=t=>!isD(t.due)?"":t.due<TODAY?TODAY:t.due;
 const late=t=>isD(t.due)&&t.due<TODAY;
 const waiting=t=>!!(t.wait&&t.wait.on);
@@ -904,13 +906,13 @@ const fEntries=list=>{const out=[];list.forEach(t=>{items(t).filter(pendF).forEa
 const fWhat=e=>e.kind==="item"?e.i.text:"Följ upp med kunden"+(e.t.wait.what&&e.t.wait.on!=="annat"?" om "+stripDot(e.t.wait.what).replace(/^./,c=>c.toLowerCase()):"");
 const fKey=e=>e.t.id+"|"+(e.kind==="item"?e.i.k:"wait");
 let fFor="";const fDraft={},fDraftD={};
-function fInfo(e){const t=e.t;if(e.kind==="wait")return`Väntar på ${esc(waitLabel(t))}${t.wait.what&&t.wait.on!=="annat"?": "+esc(t.wait.what):""} · sedan ${t.wait.since?esc(dl(t.wait.since.slice(0,10))):"–"}${t.wait.last?` · senast: ”${esc(t.wait.last)}”`:""}`;
-  const i=e.i;return`Uppföljning – ${esc(i.text.replace(/\.$/,""))} · gjordes ${i.doneAt?esc(dl(i.doneAt.slice(0,10))):""}${i.doneBy?" av "+esc(i.doneBy):""}${(i.fnote||i.note)?`: ”${esc(i.fnote||i.note)}”`:""}`}
+function fInfo(e){const t=e.t;if(e.kind==="wait")return`Väntar på ${esc(waitLabel(t))}${t.wait.what&&t.wait.on!=="annat"?": "+esc(t.wait.what):""} · sedan ${t.wait.since?esc(dl(dOf(t.wait.since))):"–"}${t.wait.last?` · senast: ”${esc(t.wait.last)}”`:""}`;
+  const i=e.i;return`Uppföljning – ${esc(i.text.replace(/\.$/,""))} · gjordes ${i.doneAt?esc(dl(dOf(i.doneAt))):""}${i.doneBy?" av "+esc(i.doneBy):""}${(i.fnote||i.note)?`: ”${esc(i.fnote||i.note)}”`:""}`}
 function followCard(e){const t=e.t,lt=e.date<TODAY,key=fKey(e);
   const form=fFor===key?`<div class="nf" data-ff="${esc(key)}"><div class="nfl">Hur gick det när du följde upp?</div><textarea class="ffi" rows="3" placeholder="T.ex. Kunden har svarat, feedback mottagen">${esc(fDraft[key]||"")}</textarea>${dateBtn("ffd",fDraftD[key]||"","+ Påminn mig om att följa upp igen")}<div class="fbtn"><button class="btn g" data-fx>Avbryt</button><button class="btn" data-fs>Spara</button></div></div>`:"";
   let lines="";
-  if(e.kind==="wait"){lines=`<div class="when2">Väntar på ${esc(waitLabel(t))}${t.wait.what?": "+esc(t.wait.what):""}</div>${t.wait.since?`<div class="when2">Sedan ${esc(dl(t.wait.since.slice(0,10)))}</div>`:""}${t.wait.last?`<div class="when2">Senaste anteckning: ${esc(t.wait.last)}</div>`:""}`}
-  else{const i=e.i;lines=`<div class="when2">${esc(i.text)}</div>${i.doneAt?`<div class="when2">Gjordes ${esc(dl(i.doneAt.slice(0,10)))}${i.doneBy?" av "+esc(i.doneBy):""}</div>`:""}${(i.fnote||i.note)?`<div class="when2">Anteckning: ${esc(i.fnote||i.note)}</div>`:""}`}
+  if(e.kind==="wait"){lines=`<div class="when2">Väntar på ${esc(waitLabel(t))}${t.wait.what?": "+esc(t.wait.what):""}</div>${t.wait.since?`<div class="when2">Sedan ${esc(dl(dOf(t.wait.since)))}</div>`:""}${t.wait.last?`<div class="when2">Senaste anteckning: ${esc(t.wait.last)}</div>`:""}`}
+  else{const i=e.i;lines=`<div class="when2">${esc(i.text)}</div>${i.doneAt?`<div class="when2">Gjordes ${esc(dl(dOf(i.doneAt)))}${i.doneBy?" av "+esc(i.doneBy):""}</div>`:""}${(i.fnote||i.note)?`<div class="when2">Anteckning: ${esc(i.fnote||i.note)}</div>`:""}`}
   return`<div class="gcard nowc fcard" data-tid="${esc(t.id)}"><div class="msgb"><div class="ctx">${lt?"Följ upp. Påminnelsen var "+esc(dlong(e.date).toLowerCase()):"Följ upp idag"}</div></div><div class="k">${esc(t.client)}</div><div class="v" data-open="${esc(t.id)}">${esc(t.title||fWhat(e))}</div>${lines}
   ${form||`<div class="nacts"><button class="w" data-fok="${esc(key)}">Markera som uppföljd</button><label class="chip">Påminn mig en annan dag<input type="date" data-fpd="${esc(key)}" min="${addD(TODAY,1)}" aria-label="Påminn mig en annan dag"></label></div>`}</div>`}
 function followRow(e){const t=e.t;return`<div class="row" data-open="${esc(t.id)}"><div><div class="l1"><b>${esc(t.client)}</b><span class="tt" style="color:#fff;font-weight:600;font-size:14px">${esc(t.title||fWhat(e))}</span></div><div class="sub" style="color:#ffd79c">${fInfo(e)}</div></div><div class="rt"><b>${esc(t.who.join(", ")||"Ej tilldelad")}</b></div></div>`}
@@ -1018,7 +1020,7 @@ function metaOf(x){const t=x.t;
   if(x.type==="stuck")return{b:1,s:(t.firstDue?"Skulle ha gjorts "+dlong(t.firstDue).toLowerCase():"Har flyttats flera gånger")+". Ansvarig: "+OWN(t)};
   if(x.type==="ask")return{b:1,s:x.from+((x.t.replied||{})[p0()]===x.from?" har svarat dig":" frågar dig")};
   if(x.type==="pre"){const h=hpOf(t);return{b:1,s:(h.type||"Deadline")+" "+(TOM===addD(TODAY,1)?"imorgon":DAYL[wd(TOM)].toLowerCase())}}
-  if(x.type==="follow")return{s:x.e.kind==="wait"?"Följ upp med kunden idag":"Följ upp idag, gjordes "+(x.e.i.doneAt?relDays(x.e.i.doneAt.slice(0,10)):"tidigare")};
+  if(x.type==="follow")return{s:x.e.kind==="wait"?"Följ upp med kunden idag":"Följ upp idag, gjordes "+(x.e.i.doneAt?relDays(dOf(x.e.i.doneAt)):"tidigare")};
   if(isNew(t))return{s:"Ny från "+t.createdBy};
   if((t.moves||0)>=2)return{b:1,s:t.firstDue?"Skulle ha gjorts "+dlong(t.firstDue).toLowerCase():"Har flyttats flera gånger"};
   const h=hpOf(t);if(h)return{s:hpName(h)+" "+dlong(h.date).toLowerCase()+", "+relDays(h.date)};
@@ -1126,7 +1128,7 @@ function viewStart(){
   if(sDay!==TODAY){const list=open().filter(t=>OWN(t)===me&&t.due===sDay&&!waiting(t)).sort((a,b)=>a.prio-b.prio);
     L+=`<div class="secl first">${esc(sDay===addD(TODAY,1)?"Imorgon, "+dlong(sDay).toLowerCase():dlong(sDay))}</div>`+(list.length?list.map(upCard).join(""):`<div class="gcard emptyc"><b>Inget planerat för dig den här dagen.</b></div>`)+`<button class="more2" data-v2="veckor">Visa alla uppgifter dag för dag</button>`;
     return[`<div class="cols2 solo"><div>${L}</div></div>`]}
-  if(!all.length){const noList=canCreate()&&!logs.some(l=>/^skapade dagens TO DO/.test(l.text||"")&&(l.at||"").slice(0,10)===TODAY);
+  if(!all.length){const noList=canCreate()&&!logs.some(l=>/^skapade dagens TO DO/.test(l.text||"")&&dOf(l.at)===TODAY);
     L+=`<div class="secl first">Gör nu</div><div class="gcard emptyc">${noList?`<b>Dagens TO DO är inte skapad än.</b>Skriv in dagens lista så fördelas allt på rätt person.<br><button class="wbtn2" id="eMorning">Skapa dagens TO DO</button>`:`<b>${dn.length?"Allt klart för idag.":"Inget att göra idag."}</b><button class="wbtn2" id="eNew">+ Ny uppgift</button>`}</div>`}
   if(nowX)L+=`<div class="secl first">Gör nu</div>${nowCard(nowX)}`;
   if(rest.length)L+=`<div class="secl">Resten av dagen</div>${rest.map(x=>sRow(x)).join("")}`;
@@ -1194,7 +1196,7 @@ function viewHistorik(){
   const done=live().filter(t=>t.done&&F(t)).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||"")).slice(0,200);
   const chips=`<label class="vis">Visa uppgifter för<select id="hpSel">${[["","Alla i teamet"],...TEAM.map(p=>[p,p])].map(([k,n])=>`<option value="${k}"${hp2===k?" selected":""}>${n}</option>`).join("")}</select></label>`;
   let last="",L="";
-  done.forEach(t=>{const day=(t.doneAt||"").slice(0,10);const g=day===TODAY?"Idag":day===addD(TODAY,-1)?"Igår":isD(day)?dfull(day):"Utan datum";if(g!==last){L+=`<div class="hgrp">${esc(g)}</div>`;last=g}
+  done.forEach(t=>{const day=dOf(t.doneAt);const g=day===TODAY?"Idag":day===addD(TODAY,-1)?"Igår":isD(day)?dfull(day):"Utan datum";if(g!==last){L+=`<div class="hgrp">${esc(g)}</div>`;last=g}
     const tm=t.doneAt?String(new Date(t.doneAt).getHours()).padStart(2,"0")+"."+String(new Date(t.doneAt).getMinutes()).padStart(2,"0"):"";
     L+=`<div class="gcard hrow" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(showTitle(t))}</div><div class="m">Avslutad av ${esc(t.doneBy||OWN(t)||"okänd person")}</div><div class="m">${esc((day===TODAY?"Idag":isD(day)?dlong(day):""))}${tm?" kl. "+tm:""}</div>${t.doneNote?`<div class="nt">${esc(t.doneNote)}</div>`:""}</div>`});
   const lg=logs.filter(l=>l.by&&l.by!=="Automatiskt"&&(!hp2||l.by===hp2)&&(!q||((l.refTitle||"")+" "+(l.text||"")).toLowerCase().includes(q))).slice(0,80);
@@ -1277,7 +1279,8 @@ function viewSkapa(){
 
 /* ---------- writes ---------- */
 async function log(ref,text,type,extra){if(!db)return;try{await db.collection("log").add({ref:ref||"",type:type||"change",text,by:me,uid,at:new Date().toISOString(),refTitle:ref?(tasks.find(t=>t.id===ref)||{}).client||"":"",...(extra||{})})}catch(e){}}
-async function wr(path,data,txt,ref,type,extra){if(!needMe())return;try{await db.doc(path).update(data);if(txt)log(ref||"",txt,type,extra)}catch(e){console.error(e);say("Ändringen sparades inte. Kontrollera internetanslutningen och försök igen.")}}
+const mergeLocal=(o,p)=>{for(const[k,v] of Object.entries(p||{})){if(v===null)delete o[k];else if(v&&typeof v==="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))mergeLocal(o[k],v);else o[k]=v&&typeof v==="object"?JSON.parse(JSON.stringify(v)):v}};
+async function wr(path,data,txt,ref,type,extra){if(!needMe())return;if(path.startsWith("uppg/")){const lt=tasks.find(x=>x.id===path.slice(5));if(lt){try{mergeLocal(lt,data);render()}catch(e){}}}try{await db.doc(path).update(data);if(txt)log(ref||"",txt,type,extra)}catch(e){console.error(e);if(db.refresh)db.refresh("uppg");say("Ändringen sparades inte. Kontrollera internetanslutningen och försök igen.")}}
 const upd=(t,data,txt,type,extra)=>wr("uppg/"+t.id,{...data,updated:new Date().toISOString(),updatedBy:me},txt,t.id,type,extra);
 let noteFor="";const noteDraft={},noteDraftF={};
 const pendingAfter=(t,k,patch)=>items(t).some(x=>{const y=x.k===k?{...x,...patch}:x;return pendF(y)});
@@ -1444,7 +1447,7 @@ function renderSummary(T,t){
   const lastW=ws.filter(x=>x.at).sort((a,b)=>b.at.localeCompare(a.at))[0]||{};
   const by=t.doneBy||lastW.by||"",at=t.doneAt||lastW.at||"";
   const solvers=[...new Set(ws.map(x=>x.by).filter(Boolean))];
-  const lateBy=isD(t.due)&&at?Math.round((new Date(at.slice(0,10)+"T12:00")-new Date(t.due+"T12:00"))/864e5):0;
+  const lateBy=isD(t.due)&&at?Math.round((new Date(dOf(at)+"T12:00")-new Date(t.due+"T12:00"))/864e5):0;
   T.innerHTML=`<div class="th-h"><div><b>Klar uppgift</b><small>Sammanfattning</small></div><button class="x" id="tX">‹ Tillbaka</button></div>
   <div class="th-b">
     <div class="hcard"><div class="kd2">${esc(t.client)}</div><div class="vd2">${esc(t.title)}</div><div class="okline">✓ Klar</div>${t.doneNote?`<div class="tln" style="margin:-4px 0 12px">”${esc(t.doneNote)}”</div>`:""}
@@ -1578,7 +1581,7 @@ function readReply(){const raw=($("mR")?$("mR").value:mReply).trim();mReply=raw;
   try{r=JSON.parse(s.slice(a,b+1))}catch(e){mStatus="Svaret gick inte att läsa. Kopiera hela svaret från Claude, inklusive klamrarna { }.";renderMain();return}
   if(!r||!Array.isArray(r.tasks)){mStatus="Svaret innehöll inga uppgifter. Kontrollera att du kopierade hela svaret.";renderMain();return}
   const text=mText;
-    draft={tasks:(r.tasks||[]).filter(t=>t&&t.client).map(t=>{const dupT=tasks.find(x=>x.id===t.dup&&!x.archived&&!x.done)||null;const known=dupT?items(dupT):[];const norm=s=>String(s||"").trim().toLowerCase().replace(/[.\s]+$/,"");
+    draft={tasks:(r.tasks||[]).filter(t=>t&&(t.client||t.title||(t.items||[]).length)).map(t=>{t.client=String(t.client||"").trim()||"Övrigt";const dupT=tasks.find(x=>x.id===t.dup&&!x.archived&&!x.done)||null;const known=dupT?items(dupT):[];const norm=s=>String(s||"").trim().toLowerCase().replace(/[.\s]+$/,"");
       t.title=stripDot(stripDue(t.title))||t.title;const pts=(t.items||[]).filter(Boolean).map(s=>stripDue(s)||s).map(s=>{const ex=known.find(k=>norm(k.text)===norm(s));return{text:String(s),keep:true,ex:ex||null}});
       let ans=TEAM.includes(t.ansvarig)?t.ansvarig:(t.who||[]).find(p=>TEAM.includes(p))||(me==="Jakob"?"Jakob":"Natalie");if(me==="Jakob"&&ans!=="Jakob"&&!new RegExp("(^|[^a-zåäö])"+ans.toLowerCase()+"([^a-zåäö]|$)").test(String(mText||"").toLowerCase()))ans="Jakob";const med=(t.med||[]).filter(p=>TEAM.includes(p)&&p!==ans);
       const h=t.hp&&isD(t.hp.date)&&t.hp.type?{type:String(t.hp.type),date:t.hp.date,time:String(t.hp.time||"").replace(/^kl\.?\s*/i,""),label:String(t.hp.label||t.hp.type)}:null;
@@ -1586,14 +1589,15 @@ function readReply(){const raw=($("mR")?$("mR").value:mReply).trim();mReply=raw;
     linkOld(draft);mStatus="";scrollDraft=true;drawM(text,"")}
 const nrm=x=>String(x||"").trim().toLowerCase().replace(/[.\s]+$/,"");
 const DATEW=/^(\d+|måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag|januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december|idag|imorgon)$/;
-const simP=(a,b)=>{const w=x=>[...new Set(String(x||"").toLowerCase().replace(/[^a-zåäö0-9 ]/g," ").split(/\s+/).filter(z=>z&&!DATEW.test(z)))];const A=w(a),B=w(b);if(A.length<3||B.length<3)return false;const SB=new Set(B),n=A.filter(z=>SB.has(z)).length;return n/Math.min(A.length,B.length)>=.9};
+const numsOf=x=>[...new Set(String(x||"").replace(/\b\d{1,2}\s+(januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december)\b/gi," ").match(/\d+/g)||[])].sort().join(",");
+const simP=(a,b)=>{if(numsOf(a)&&numsOf(b)&&numsOf(a)!==numsOf(b))return false;const w=x=>[...new Set(String(x||"").toLowerCase().replace(/[^a-zåäö0-9 ]/g," ").split(/\s+/).filter(z=>z&&!DATEW.test(z)))];const A=w(a),B=w(b);if(A.length<3||B.length<3)return false;const SB=new Set(B),n=A.filter(z=>SB.has(z)).length;return n/Math.min(A.length,B.length)>=.9};
 const normC=c=>String(c||"").toLowerCase().replace(/[^a-zåäö0-9]/g,"");
 function linkOld(D){D.tasks.forEach(dt=>{dt.repl=[];dt.stale=[]});
-  open().forEach(et=>{const same=D.tasks.filter(dt=>dt.dupT===et||normC(dt.client)===normC(et.client));if(!same.length)return;
+  open().forEach(et=>{const same=D.tasks.filter(dt=>dt.dupT===et||(normC(dt.client)===normC(et.client)&&(dt.who[0]||"")===(OWN(et)||"")));if(!same.length)return;
     items(et).filter(i=>!i.done).forEach(i=>{
       if(same.some(dt=>dt.dupT===et&&dt.pts.some(q=>q.ex&&q.ex.k===i.k)))return;
       const m=same.flatMap(dt=>dt.pts.map(q=>({dt,q}))).find(({q})=>nrm(q.text)===nrm(i.text)||simP(q.text,i.text));
-      if(m)m.dt.repl.push({t:et,k:i.k,text:i.text});
+      if(m)m.dt.repl.push({t:et,k:i.k,text:i.text,q:m.q});
       else{const d=same.find(dt=>dt.dupT===et);if(d)d.stale.push({t:et,k:i.k,text:i.text,keep:true})}})})}
 function drawDraft(){
   const D=draft,ks=D.tasks.filter(t=>t.keep),pts=ks.reduce((a,t)=>a+t.pts.filter(p=>p.keep).length,0),newPts=ks.reduce((a,t)=>a+t.pts.filter(p=>p.keep&&!p.ex).length,0);
@@ -1616,21 +1620,21 @@ function drawDraft(){
   $("mBack").onclick=()=>{draft=null;mStep=true;renderMain();setTimeout(()=>{try{$("mT").focus()}catch(e){}},0)};
   $("mSave").onclick=async()=>{$("mSave").disabled=true;$("mSave").textContent="Sparar…";
     try{let i=0;const base=Date.now();
-      for(const t of D.tasks.filter(t=>t.keep)){for(const r of [...(t.repl||[]),...(t.stale||[]).filter(x=>!x.keep)]){const et=tasks.find(z=>z.id===r.t.id);if(et&&et.items&&et.items[r.k]){await db.doc("uppg/"+et.id).update({items:{[r.k]:null},updated:new Date().toISOString(),updatedBy:me});log(et.id,(t.repl||[]).includes(r)?"ersatte punkten från dagens TO DO: "+r.text:"tog bort punkten via dagens TO DO: "+r.text)}}}
-      for(const t of D.tasks.filter(t=>t.keep)){const keepPts=t.pts.filter(p=>p.keep);if(t.hp&&DLT.includes(t.hp.type)&&isD(t.hp.date)&&(!isD(t.due)||t.due>t.hp.date))t.due=t.hp.date<TODAY?TODAY:t.hp.date;if(t.hp&&DLT.includes(t.hp.type)&&isD(t.hp.date)&&t.hp.date>TODAY&&t.due===t.hp.date&&keepPts.length>1)t.due=prevWork(t.hp.date);
+      for(const t of D.tasks.filter(t=>t.keep&&!t.saved)){const keepPts=t.pts.filter(p=>p.keep);if(t.hp&&DLT.includes(t.hp.type)&&isD(t.hp.date)&&(!isD(t.due)||t.due>t.hp.date))t.due=t.hp.date<TODAY?TODAY:t.hp.date;if(t.hp&&DLT.includes(t.hp.type)&&isD(t.hp.date)&&t.hp.date>TODAY&&t.due===t.hp.date&&keepPts.length>1)t.due=prevWork(t.hp.date);
         if(t.dupT){const ex=t.dupT,it=items(ex);let ord=(it.length?Math.min(...it.map(x=>x.order||0)):0)-keepPts.filter(q=>!q.ex).length-1;const upd2={};
           keepPts.filter(p=>!p.ex).forEach(p=>{upd2["i"+Date.now().toString(36)+(++ord)]={text:p.text,done:false,order:ord}});
           if(t.due===TODAY)keepPts.filter(p=>p.ex).forEach(p=>{const x=p.ex;if(pendF(x))upd2[x.k]={follow:TODAY};else if(x.done)upd2[x.k]={done:false}});
           const data={items:upd2,prio:t.prio,title:t.title||ex.title};if(t.who.length)data.who=t.who;if(t.hp)data.hp=t.hp;if(t.slot)data.slot=t.slot;if(t.desc&&t.desc!==ex.desc)data.desc=ex.desc?ex.desc+"\n"+t.desc:t.desc;if(isD(t.due)&&t.due!==ex.due)data.due=t.due;if(t.dueText)data.dueText=t.dueText;if(t.estimate)data.estimate=String(t.estimate);if(Object.keys(upd2).length)data.done=false;
-          await db.doc("uppg/"+ex.id).update({...data,updated:new Date().toISOString(),updatedBy:me});
+          await db.doc("uppg/"+ex.id).update({...data,updated:new Date().toISOString(),updatedBy:me});t.saved=true;
           if(data.due)log(ex.id,"flyttade till "+dl(data.due)+" (dagens TO DO)","move",{from:ex.due||"",to:data.due});
           log(ex.id,"uppdaterade uppgiften från dagens TO DO"+(Object.keys(upd2).length?" och lade till "+Object.keys(upd2).length+(Object.keys(upd2).length===1?" punkt":" punkter"):""))}
-        else{const r=await db.collection("uppg").add({...newTask({...t,who:t.who.length?t.who:[me==="Jakob"?"Jakob":"Natalie"],items:keepPts.map(p=>p.text),order:base+i++}),...(t.hp?{hp:t.hp}:{}),...(t.slot?{slot:t.slot}:{}),...(t.estimate?{estimate:String(t.estimate)}:{})});log(r.id,"skapade uppgiften från dagens TO DO")}}
-      for(const s of D.spika.filter(s=>s.keep))await db.collection("spika").add({text:s.text,done:false,order:spika.length+1});
+        else{const r=await db.collection("uppg").add({...newTask({...t,who:t.who.length?t.who:[me==="Jakob"?"Jakob":"Natalie"],items:keepPts.map(p=>p.text),order:base+i++}),...(t.hp?{hp:t.hp}:{}),...(t.slot?{slot:t.slot}:{}),...(t.estimate?{estimate:String(t.estimate)}:{})});t.saved=true;log(r.id,"skapade uppgiften från dagens TO DO")}}
+      for(const t of D.tasks.filter(t=>t.keep)){for(const r of [...(t.repl||[]).filter(x=>!x.q||(x.q.keep&&t.keep)),...(t.stale||[]).filter(x=>!x.keep)]){if(r.gone)continue;const et=tasks.find(z=>z.id===r.t.id);if(et&&et.items&&et.items[r.k]){await db.doc("uppg/"+et.id).update({items:{[r.k]:null},updated:new Date().toISOString(),updatedBy:me});r.gone=true;log(et.id,(t.repl||[]).includes(r)?"ersatte punkten från dagens TO DO: "+r.text:"tog bort punkten via dagens TO DO: "+r.text)}}}
+      for(const s of D.spika.filter(s=>s.keep&&!s.saved)){s.saved=true;await db.collection("spika").add({text:s.text,done:false,order:spika.length+1})}
       log("","skapade dagens TO DO "+dl(TODAY));clearDraftText();mStatus="";draft=null;mStep=false;mReply="";view="start";render();{const per={};D.tasks.filter(t=>t.keep&&!t.dupT).forEach(t=>{const o=t.who[0]||"Natalie";per[o]=(per[o]||0)+1});const ps=Object.entries(per).map(([p,n])=>(p===me?"Du":p)+" fick "+n+(n===1?" ny uppgift":" nya uppgifter")).join(". ");toast("Dagens TO DO är sparad."+(ps?" "+ps+".":""))}}catch(e){console.error(e);say("Allt sparades inte. Kontrollera listan och spara igen.");$("mSave").disabled=false}}}
 /* ---------- auto roll-over ---------- */
 const rolledIds=new Set();
-function rollTarget(t){const W=workday(TODAY),d=dlOf(t);if(!d)return W;if(d.date<TODAY)return TODAY;return d.date<W?d.date:W}
+function rollTarget(t){const W=workday(TODAY),d=dlOf(t);if(!d)return W;if(d.date<TODAY)return W;return d.date<W?d.date:W}
 function rollOver(){if(!db)return;
   live().filter(t=>{const d=dlOf(t);return !t.done&&!t.dlFixed&&!waiting(t)&&d&&isD(t.due)&&t.due>d.date&&!rolledIds.has(t.id+"dl")}).forEach(async t=>{rolledIds.add(t.id+"dl");const d=dlOf(t),to=d.date<TODAY?TODAY:d.date;
     try{await db.doc("uppg/"+t.id).update({due:to,dlFixed:true,updated:new Date().toISOString(),updatedBy:"Automatiskt"});if(db.refresh)db.refresh("uppg");await db.collection("log").add({ref:t.id,type:"move",text:"uppgiften flyttades automatiskt till "+dl(to)+" eftersom deadline är "+dl(d.date)+".",by:"Automatiskt",at:new Date().toISOString(),refTitle:t.client,from:t.due,to})}catch(e){}});
@@ -1651,7 +1655,7 @@ function makeDb(){
   const L=new Map(),T=new Map();
   const listen=(c,f)=>{if(!L.has(c))L.set(c,new Set());L.get(c).add(f)};
   const bump=c=>{clearTimeout(T.get(c));T.set(c,setTimeout(()=>(L.get(c)||[]).forEach(f=>f()),120))};
-  const fetchCol=async(c,o)=>{const{data,error}=await SB.from("docs").select("id,data").eq("col",c).order("updated_at",{ascending:false}).limit(o.limit||1000);if(error)throw error;
+  const fetchCol=async(c,o)=>{const max=o.limit||20000,data=[];for(let a=0;a<max;a+=1000){const{data:d,error}=await SB.from("docs").select("id,data").eq("col",c).order("updated_at",{ascending:false}).range(a,Math.min(a+999,max-1));if(error)throw error;data.push(...(d||[]));if(!d||d.length<1000)break}
     const docs=(data||[]).map(x=>({id:x.id,_d:x.data||{},data(){return this._d}}));
     if(o.order){const[f,d]=o.order;docs.sort((a,b)=>{const x=a._d[f]??"",y=b._d[f]??"";return(x<y?-1:x>y?1:0)*(d==="desc"?-1:1)})}return{docs}};
   const ref=(c,id)=>({
@@ -1680,14 +1684,16 @@ const SB=(window.XFT_CONFIG&&XFT_CONFIG.url&&window.supabase)?supabase.createCli
   uid=session.user.id;const email=(session.user.email||"").toLowerCase();
   const{data:team,error:te}=await SB.from("team").select("email,name");
   const hit=(team||[]).find(r=>(r.email||"").toLowerCase()===email);
-  if(te||!hit){await SB.auth.signOut();return showLogin("Kontot "+email+" är inte tillagt i teamet.")}
+  if(te){clearTimeout(timer);$("main").innerHTML=`<div class="bar">Det gick inte att nå databasen. Kontrollera internetanslutningen och ladda om sidan med Cmd + R.</div>`;return}
+  if(!hit){await SB.auth.signOut();return showLogin("Kontot "+email+" är inte tillagt i teamet.")}
+  SB.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")location.reload()});
   me=hit.name;locked=true;try{localStorage.setItem("xft-me",me)}catch(e){}
   db=makeDb();render();toTop();
   loadDraftText();
-  const sub=(n,fn)=>db.collection(n).limit(1000).onSnapshot(s=>{clearTimeout(timer);fn(s.docs.map(x=>({id:x.id,...(x.data()||{})})));render()},e=>{console.error(e);say("Uppgifterna gick inte att hämta. Kontrollera internetanslutningen och ladda om sidan.")});
+  const sub=(n,fn)=>db.collection(n).onSnapshot(s=>{clearTimeout(timer);fn(s.docs.map(x=>({id:x.id,...(x.data()||{})})));render()},e=>{console.error(e);say("Uppgifterna gick inte att hämta. Kontrollera internetanslutningen och ladda om sidan.")});
   sub("uppg",x=>{tasks=x.map(t=>({...t,prio:[1,2,3].includes(+t.prio)?+t.prio:2,who:(Array.isArray(t.who)?t.who:[]).filter(p=>TEAM.includes(p)),client:t.client||"",title:t.title||"",moves:+t.moves||0}));rollOver()});
   sub("spika",x=>{spika=x});
-  db.collection("log").orderBy("at","desc").limit(1000).onSnapshot(s=>{logs=s.docs.map(x=>({id:x.id,...(x.data()||{})}));render()},e=>{});
+  db.collection("log").orderBy("at","desc").limit(3000).onSnapshot(s=>{logs=s.docs.map(x=>({id:x.id,...(x.data()||{})}));render()},e=>{});
 })();
 }
 

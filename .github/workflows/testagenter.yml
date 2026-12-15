@@ -12,6 +12,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: testagenter-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Europe/Stockholm
+
 jobs:
   testagenter:
     runs-on: ubuntu-latest
