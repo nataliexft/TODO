@@ -1511,8 +1511,8 @@ function clearDraftText(){mText="";mSavedAt="";try{localStorage.removeItem("xft-
 async function loadDraftText(){try{const d=draftDoc();if(!d)return;const snap=await d.get();const x=snap.exists?snap.data():null;if(x&&x.text&&(!mText||(x.at||"")>(mSavedAt||""))){mText=x.text;mSavedAt=x.at||"";try{localStorage.setItem("xft-skapa",JSON.stringify({text:mText,at:mSavedAt}))}catch(e){}if(view==="skapa")renderMain()}}catch(e){}}
 function openMorning(){if(!needMe()||!canCreate())return;checkAI();view="skapa";mode="idle";sel=null;closeMenu();try{localStorage.setItem("xft-v6",view)}catch(e){}renderThread();render()}
 function drawM(text,status){mText=text;mStatus=status||"";renderMain()}
-function buildPrompt(text){const existing=open().map(t=>({id:t.id,client:t.client,title:t.title,ansvarig:t.who[0]||"",items:items(t).map(i=>i.text)}));
-  return `Du gör om en svensk produktionsbyrås (XFT) TO DO-lista till uppgifter. Dagens datum: ${TODAY} (${DAYL[TD.getDay()]}). "1/12" = dag/månad; välj år nära dagens datum. "idag" = ${TODAY}, "imorgon" = ${addD(TODAY,1)}.
+function buildPrompt(text){const existing=open().map(t=>({id:t.id,client:t.client,title:t.title,ansvarig:t.who[0]||"",due:t.due||"",deadline:dlOf(t)?dlOf(t).date:"",items:items(t).filter(i=>!i.done).map(i=>i.text)}));
+  return `Du gör om en svensk produktionsbyrås (XFT) TO DO-lista till uppgifter. Dagens datum: ${TODAY} (${DAYL[TD.getDay()]}). "1/12" = dag/månad; välj år nära dagens datum. "idag" = ${TODAY}, "imorgon" = ${addD(TODAY,1)}. due får ALDRIG vara en lördag eller söndag: blir arbetsdagen en helgdag, välj närmaste vardag före (eller ${TOM} om den redan har passerat). Deadline (hp) får vara vilken dag som helst.
 Den som skriver listan är ${me}. "jag"/"mig" = ${me}.
 
 VEM – EXAKT EN ANSVARIG PER UPPGIFT:
@@ -1535,10 +1535,10 @@ VIKTIGAST – TAPPA ALDRIG NÅGOT:
    - Använd användarens ord och innehåll. Lägg aldrig till handlingar, krav eller detaljer som inte står (inga "Säkerställ", "Koordinera", "Boka" eller liknande om det inte står).
    - Rätta stavfel och skriv namn rätt (Drive, Kitchens.se).
    Exempel. Användaren skriver: "Ha en uppstart med Andreas och informera om att han ska styra hela inspelningen, han ska guida skådespelaren, exportera råmaterial i drive-mappen och säkerställa att scener och manus följs till punkt och pricka."
-   items blir: ["Ha en uppstart med Andreas.", "Berätta att Andreas styr hela inspelningen och guidar skådespelaren.", "Berätta att Andreas exporterar råmaterialet till Drive-mappen.", "Berätta att Andreas ser till att scener och manus följs till punkt och pricka."]
+   items blir: ["Ha en uppstart med Andreas.", "Berätta att Andreas styr hela inspelningen.", "Berätta att Andreas guidar skådespelaren.", "Berätta att Andreas exporterar råmaterialet till Drive-mappen.", "Berätta att Andreas ser till att scener och manus följs till punkt och pricka."]
 3. Förklarande text som inte är en handling (bakgrund, villkor) läggs ordagrant i "desc", inte i items.
-4. En uppgift = en kund (eller ett ärende utan kund, t.ex. "Andreas – konsult"). Förekommer samma kund i flera block med samma datum slås de ihop till EN uppgift, men varje unik punkt behålls. Olika datum = olika uppgifter (se NÄR).
-5. title = uppgiftens rubrik med användarens egna ord, t.ex. raden under kundnamnet ("Skapa manus för 6 konverterande REELS"), utan datumord som "deadline onsdag" (datumet hamnar i hp). Är rubrikraden en handling, blir den OCKSÅ första punkten, så att den kan bockas av. Är rubrikraden ett mål med datum ("Manus levererade och godkända till måndag morgon"), blir den title och hp.label. Skriv aldrig om rubriken med egna ord. Står det ingen rubrik: title = första raden.
+4. En uppgift = en kund (eller ett ärende utan kund, t.ex. "Andreas – konsult"). client får aldrig vara tom: nämns ingen kund eller inget ärende, skriv "Övrigt". Förekommer samma kund i flera block med samma datum slås de ihop till EN uppgift, men varje unik punkt behålls. Olika datum = olika uppgifter (se NÄR).
+5. title = en kort rubrik med användarens ord, utan datumord som "deadline onsdag" (datumet hamnar i hp). Är rubrikraden en handling ("Skapa manus för 6 konverterande REELS"), blir den OCKSÅ första punkten så att den kan bockas av; verktyget visar den då bara en gång. Är rubrikraden ett mål med datum ("Manus levererade och godkända till måndag morgon"), blir den hp.label och title en kort sammanfattning med användarens ord ("Manus till kunden"). Står det ingen rubrik: title = en kort sammanfattning av punkterna med användarens ord. title får aldrig innehålla en handling, ett krav eller en detalj som inte står i listan.
 6. En rad med två handlingar åtskilda av komma ("rensa hårddiskarna, följ upp kunder") blir två punkter, med användarens ord.
 7. Gäller flera rader samma kund men olika datum, eller ska stort arbete och leverans delas upp (se NÄR), har uppdelningen företräde framför sammanslagningen i regel 4.
 
@@ -1562,7 +1562,7 @@ DATUM ATT BESTÄMMA MED KUND ("boka filmdag med kund", "spika inspelningsdatum")
 Befintliga öppna uppgifter i verktyget: ${JSON.stringify(existing)}
 Gäller en uppgift samma kund och ärende som en befintlig: sätt "dup" till dess id och lista alla punkter som står i listan för den, även sådana som redan finns. Annars "dup" tom.
 
-Svara ENDAST med giltig JSON i ett kodblock, ingen annan text: {"tasks":[{"dup":"","client":"","title":"","prio":1,"ansvarig":"","med":[],"due":"YYYY-MM-DD","dueText":"","slot":"","hp":null,"estimate":"","desc":"","items":[""]}],"spika":[""]}
+Svara ENDAST med giltig JSON i ett kodblock, ingen annan text: {"tasks":[{"dup":"","client":"Kundens namn, eller Övrigt","title":"","prio":1,"ansvarig":"","med":[],"due":"YYYY-MM-DD","dueText":"","slot":"","hp":null,"estimate":"","desc":"","items":[""]}],"spika":[]}
 
 Listan:
 ${text}`}
@@ -1578,7 +1578,9 @@ async function parse(){if(mBusy)return;const text=$("mT").value.trim();if(!text)
   mStep=true;mStatus="";draft=null;renderMain();setTimeout(()=>{try{$("mR").focus();$("mR").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},0)}
 function readReply(){const raw=($("mR")?$("mR").value:mReply).trim();mReply=raw;if(!raw){$("mR")&&$("mR").focus();return}
   let r=null;const f=raw.match(/```(?:json)?\s*([\s\S]*?)```/);const s=f?f[1]:raw;const a=s.indexOf("{"),b=s.lastIndexOf("}");
-  try{r=JSON.parse(s.slice(a,b+1))}catch(e){mStatus="Svaret gick inte att läsa. Kopiera hela svaret från Claude, inklusive klamrarna { }.";renderMain();return}
+  const bal=x=>{const st=x.indexOf("{");if(st<0)return"";let d=0,q=false,es=false;for(let i=st;i<x.length;i++){const c=x[i];if(q){if(es)es=false;else if(c==="\\")es=true;else if(c==='"')q=false;continue}if(c==='"')q=true;else if(c==="{")d++;else if(c==="}"&&--d===0)return x.slice(st,i+1)}return""};
+  try{r=JSON.parse(s.slice(a,b+1))}catch(e){try{r=JSON.parse(bal(s))}catch(e2){r=null}}
+  if(!r)try{r=JSON.parse(s.slice(a,b+1))}catch(e){mStatus="Svaret gick inte att läsa. Kopiera hela svaret från Claude, inklusive klamrarna { }.";renderMain();return}
   if(!r||!Array.isArray(r.tasks)){mStatus="Svaret innehöll inga uppgifter. Kontrollera att du kopierade hela svaret.";renderMain();return}
   const text=mText;
     draft={tasks:(r.tasks||[]).filter(t=>t&&(t.client||t.title||(t.items||[]).length)).map(t=>{t.client=String(t.client||"").trim()||"Övrigt";const dupT=tasks.find(x=>x.id===t.dup&&!x.archived&&!x.done)||null;const known=dupT?items(dupT):[];const norm=s=>String(s||"").trim().toLowerCase().replace(/[.\s]+$/,"");
