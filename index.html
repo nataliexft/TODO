@@ -1557,7 +1557,8 @@ function readReply(){const raw=($("mR")?$("mR").value:mReply).trim();mReply=raw;
       return{...t,prio:[1,2,3].includes(+t.prio)?+t.prio:2,who:[ans,...med],hp:h,slot:t.slot==="kväll"||t.slot==="kvall"?"kvall":"",keep:true,dupT,pts}}),spika:(r.spika||[]).filter(Boolean).map(x=>({text:String(x),keep:true}))};
     linkOld(draft);mStatus="";scrollDraft=true;drawM(text,"")}
 const nrm=x=>String(x||"").trim().toLowerCase().replace(/[.\s]+$/,"");
-const simP=(a,b)=>{const w=x=>String(x||"").toLowerCase().replace(/[^a-zåäö0-9 ]/g," ").split(/\s+/).filter(z=>z.length>3);const A=w(a),B=w(b);if(!A.length||!B.length)return false;const SB=new Set(B),n=A.filter(z=>SB.has(z)).length;return n>=3&&n/Math.min(A.length,B.length)>=.75};
+const DATEW=/^(\d+|måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag|januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december|idag|imorgon)$/;
+const simP=(a,b)=>{const w=x=>[...new Set(String(x||"").toLowerCase().replace(/[^a-zåäö0-9 ]/g," ").split(/\s+/).filter(z=>z&&!DATEW.test(z)))];const A=w(a),B=w(b);if(A.length<3||B.length<3)return false;const SB=new Set(B),n=A.filter(z=>SB.has(z)).length;return n/Math.min(A.length,B.length)>=.9};
 const normC=c=>String(c||"").toLowerCase().replace(/[^a-zåäö0-9]/g,"");
 function linkOld(D){D.tasks.forEach(dt=>{dt.repl=[];dt.stale=[]});
   open().forEach(et=>{const same=D.tasks.filter(dt=>dt.dupT===et||normC(dt.client)===normC(et.client));if(!same.length)return;
