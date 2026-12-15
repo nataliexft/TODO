@@ -1529,6 +1529,7 @@ async function loadDraftText(){try{const d=draftDoc();if(!d)return;const snap=aw
 function openMorning(){if(!needMe()||!canCreate())return;checkAI();view="skapa";mode="idle";sel=null;closeMenu();try{localStorage.setItem("xft-v6",view)}catch(e){}renderThread();render()}
 function drawM(text,status){mText=text;mStatus=status||"";renderMain()}
 const SELF=()=>["Jakob","Martin"].includes(me);
+window.__promptAs=(n,x)=>{const o=me;me=n;try{return buildPrompt(x||"")}finally{me=o}};
 function buildPrompt(text){const existing=open().map(t=>({id:t.id,client:t.client,title:t.title,ansvarig:t.who[0]||"",due:t.due||"",deadline:dlOf(t)?dlOf(t).date:"",items:items(t).filter(i=>!i.done).map(i=>i.text)}));
   return `Du gör om en svensk produktionsbyrås (XFT) TO DO-lista till uppgifter. Dagens datum: ${TODAY} (${DAYL[TD.getDay()]}). "1/12" = dag/månad; välj år nära dagens datum. "idag" = ${TODAY}, "imorgon" = ${addD(TODAY,1)}. due får ALDRIG vara en lördag eller söndag: blir arbetsdagen en helgdag, välj närmaste vardag före (eller ${TOM} om den redan har passerat). Deadline (hp) får vara vilken dag som helst.
 Den som skriver listan är ${me}. "jag"/"mig" = ${me}.
