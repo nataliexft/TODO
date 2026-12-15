@@ -843,6 +843,14 @@ body.login .btabs,body.login #btabs{display:none!important}
 body:not(.m-ljus) .secl,body:not(.m-ljus) .st-h .sub1,body:not(.m-ljus) .upday{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 body:not(.m-ljus) .dstrip button:not(.on){background:rgba(30,6,14,.55);color:#fff}
 .toast{transition:none}
+.lk,.lk.strong{display:inline-flex;align-items:center;min-height:32px;padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin-left:0}
+.lk:hover{background:rgba(255,255,255,.2)}
+body.m-ljus .lk{background:rgba(53,16,26,.08);color:var(--wine)}
+.trow .rowbtn{margin-top:8px;font-size:13px;font-weight:700;border-radius:9px;padding:6px 12px;background:#fff;color:var(--wine);min-height:32px}
+body.m-ljus .trow .rowbtn{background:var(--wine);color:#fff}
+.circ{border-radius:6px}
+@media (max-width:760px){.lk,.lk.strong,.trow .rowbtn,.srow .rowbtn{min-height:44px;padding:8px 14px}}
+.panel.sec.dr{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (min-width:761px){.menu{top:auto!important;bottom:64px;left:20px;right:auto!important;max-height:calc(100vh - 84px)!important;max-height:calc(100dvh - 84px)!important}}
 @media (min-width:761px){.toast{left:auto!important;right:24px!important;top:auto!important;bottom:24px!important}}
 @media (max-width:760px){.toast{left:10px!important;right:10px!important;max-width:none!important;top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;z-index:60;min-height:52px}}
@@ -984,7 +992,8 @@ const DLT=["Deadline","Leverans"];
 const prevWork=d=>{let x=addD(d,-1);while(wd(x)===0||wd(x)===6)x=addD(x,-1);return x<TODAY?TODAY:x};const dlOf=t=>{const h=hpOf(t);return h&&DLT.includes(h.type)?h:null};
 const hpWhat=h=>h.label&&h.label.toLowerCase()!==String(h.type||"").toLowerCase()?stripDot(h.label):"";
 const hpTxt=(h,t)=>t&&h.date===t.due&&h.date>=TODAY?(w=>(h.type==="Möte"&&w&&/^\S*möte$/i.test(w)?"Tas upp på "+w.toLowerCase()+"t":w||h.type||"Viktigt datum")+(h.time?" kl. "+h.time:""))(hpWhat(h)&&!ctxTexts(t).some(x=>textSim(x,hpWhat(h)))?hpWhat(h).replace(/^./,c=>c.toUpperCase()):""):hpTxt0(h,t);
-const hpTxt0=(h,t)=>(h.type||"Viktigt datum")+(h.date<TODAY?" passerad, ":" ")+(h.date===TODAY?"idag":h.date===addD(TODAY,1)?"imorgon, "+dlong(h.date).toLowerCase():dlong(h.date).toLowerCase())+(h.time?" kl. "+h.time:"")+(hpWhat(h)&&!(t&&ctxTexts(t).some(x=>textSim(x,hpWhat(h))))?": "+hpWhat(h).replace(/^./,c=>c.toLowerCase()):"");
+const lowFirst=(x,t)=>{const w=(String(x).match(/^[A-ZÅÄÖ][a-zåäö]+/)||[""])[0];if(!w)return x;const name=TEAM.includes(w)||(t&&ctxTexts(t).concat([t.client||""]).some(y=>new RegExp("\\S\\s"+w+"(?![a-zåäö])").test(String(y))));return name?x:x.replace(/^./,c=>c.toLowerCase())};
+const hpTxt0=(h,t)=>(h.type||"Viktigt datum")+(h.date<TODAY?" passerad, ":" ")+(h.date===TODAY?"idag":h.date===addD(TODAY,1)?"imorgon, "+dlong(h.date).toLowerCase():dlong(h.date).toLowerCase())+(h.time?" kl. "+h.time:"")+(hpWhat(h)&&!(t&&ctxTexts(t).some(x=>textSim(x,hpWhat(h))))?": "+lowFirst(hpWhat(h),t):"");
 const estLine=t=>t.estimate?`<div class="m">Beräknad tid: ${esc(t.estimate)}</div>`:"";
 const sameDayWarn=t=>{const d=dlOf(t);return d&&t.due===d.date&&d.date===TODAY&&items(t).filter(i=>!i.done).length>1?`<div class="m b">Arbetet och deadline är idag. Börja med den här uppgiften.</div>`:""};
 const hpLine=t=>{const h=hpOf(t);return h&&!(DLT.includes(h.type)&&h.date===t.due&&!h.time)?`<div class="m${h.date<=TOM&&DLT.includes(h.type)?" b":""}">${esc(hpTxt(h,t))}</div>`:""};
@@ -1184,7 +1193,7 @@ function viewVeckor(){
     const ts=o.filter(t=>!waiting(t)&&!followOnly(t)&&eff(t)===dd&&!(hpOf(t)&&t.hp.date===dd)).sort((a,b)=>a.prio-b.prio||(a.order??0)-(b.order??0));
     const fs=FE.filter(e=>e.kind!=="wait"&&(e.date===dd||(dd===TODAY&&e.date<TODAY)));
     const hpG=[];hps.filter(t=>!ts.includes(t)).forEach(t=>{const k=[t.client,t.hp.type,t.hp.date,t.hp.time||""].join("|");const g=hpG.find(x=>x.k===k);if(g)g.ts.push(t);else hpG.push({k,ts:[t]})});
-    const R2=[...hpG.map(({ts:g})=>({who:OWN(g[0]),html:(()=>{const t=g[0],who=[...new Set(g.map(OWN).filter(Boolean))];return`<div class="drow hp" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc(g.length>1?hpName(t.hp):showTitle(t))}</div><div class="m b">${esc(hpTxt(t.hp,t))}</div><div class="m">${who.length?(who.length>1?"Ansvariga: ":"Ansvarig: ")+esc(who.join(" och ")):"Saknar ansvarig"}</div></div>`})()})),
+    const R2=[...hpG.map(({ts:g})=>({who:OWN(g[0]),html:(()=>{const t=g[0],who=[...new Set(g.map(OWN).filter(Boolean))];return`<div class="drow hp" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div><div class="v">${esc((t.hp.type||"Viktigt datum")+(t.hp.time?" kl. "+t.hp.time:""))}</div>${hpWhat(t.hp)?`<div class="m">${esc(hpWhat(t.hp))}</div>`:""}${g.length===1&&eff(t)!==dd&&isD(t.due)?`<div class="m">Arbetet är planerat ${esc(eff(t)===TODAY?"idag":dlong(eff(t)).toLowerCase())}</div>`:""}<div class="m">${who.length?(who.length>1?"Ansvariga: ":"Ansvarig: ")+esc(who.join(" och ")):"Saknar ansvarig"}</div></div>`})()})),
       ...ts.map(t=>({who:OWN(t),html:`<div class="drow" data-open="${esc(t.id)}"><div class="k">${esc(t.client)}</div>${multiPts(t)&&titleDup(t)?"":`<div class="v">${esc(showTitle(t))}</div>`}${hpLine(t)}${pf?`<div class="m">${OWN(t)?"Ansvarig: "+esc(OWN(t)):"Saknar ansvarig"}</div>`:""}${ptsHtml(t)}</div>`})),
       ...fs.map(e=>({who:OWN(e.t),html:`<div class="drow" data-open="${esc(e.t.id)}"><div class="k">${esc(e.t.client)}</div><div class="v">Följ upp: ${esc(stripDot(fWhat(e)))}</div>${pf?`<div class="m">${OWN(e.t)?"Ansvarig: "+esc(OWN(e.t)):"Saknar ansvarig"}</div>`:""}</div>`}))];
     const rows=pf?R2.map(r=>r.html):[...TEAM,""].flatMap(p=>{const g=R2.filter(r=>(r.who||"")===p);return g.length?[`<div class="pwho">${p?esc(p):"Saknar ansvarig"}</div>`,...g.map(r=>r.html)]:[]});
@@ -1477,7 +1486,7 @@ function renderSummary(T,t){
     <div class="foot"${noteFor.startsWith(t.id+"|")?" hidden":""}><button class="btn" id="fReopen">Öppna igen</button></div>
   </div>`;
   $("tX").onclick=closeThread;
-  $("fReopen").onclick=()=>{upd(t,{done:false},"öppnade uppgiften igen");toast("Uppgiften är öppnad igen")};
+  $("fReopen").onclick=()=>{const allDone=items(t).length&&items(t).every(i=>i.done);upd(t,{done:false,...(isD(t.due)&&t.due<TODAY?{due:TODAY}:{})},"öppnade uppgiften igen");openTask(t.id,"");toast(allDone?"Uppgiften är öppen igen. Skriv det som återstår som en ny punkt.":"Uppgiften är öppen igen.");if(allDone)setTimeout(()=>{const f=$("fN");if(f){f.scrollIntoView({block:"center"});f.focus()}},120)};
   bindItems(T);
 }
 function newTask(o){const now=new Date().toISOString(),it={};(o.items||[]).forEach((x,i)=>{const s=typeof x==="string"?x:x&&x.text;if(s)it["i"+(i+1)]={text:s,done:false,order:i+1}});
