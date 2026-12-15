@@ -243,7 +243,7 @@ async function runFlows(browser, view, theme) {
   await login(ctx, "natalie@test.se");
   await step(ctx, "start", async p => { await p.waitForSelector(".nowc", { timeout: 3000 }) });
   if (theme === "bild" && (view.name === "laptop" || view.name === "mobil")) {
-    const go = v => async () => { await page.click(`[data-v='${v}']`).catch(() => { }) };
+    const go = v => async () => { await page.keyboard.press("Escape"); await page.waitForTimeout(150); if (await page.locator("#thread:not([hidden])").count()) { await page.click("#tX").catch(() => { }); await page.waitForTimeout(150) } await page.click(`[data-v='${v}']`).catch(() => { }) };
     await deadClicks(ctx, ".nowc", "Gör nu-kortet", go("start"));
     await deadClicks(ctx, "#thread", "Uppgiftspanelen", async () => { await page.keyboard.press("Escape"); await p_open(ctx, "t3") });
     await deadClicks(ctx, ".nowc .ia", "Flytta i Gör nu-kortet", async () => { await go("start")(); const m = page.locator(".nowc [data-more]"); if (await m.count()) await m.click(); await page.click(".nowc [data-ia^='flytta']").catch(() => { }) });
