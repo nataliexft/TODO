@@ -1018,7 +1018,7 @@ function metaOf(x){const t=x.t;
 }
 const toTop=()=>{try{$("main").scrollTop=0;window.scrollTo(0,0)}catch(e){}};
 const modernTxt=x=>String(x||"").replace(/eskalerade till Natalie: ?/g,"bad Natalie om beslut om ").replace(/ångrade att eskaleringen var hanterad/g,"ångrade att beslutet var klart").replace(/hanterade eskaleringen/g,"markerade beslutet som klart").replace(/Eskaleringen är hanterad\.?/g,"Beslutet är klart.").replace(/ångrade spikat datum/g,"ångrade att datumet var bestämt").replace(/spikade datumet/g,"markerade datumet som bestämt").replace(/datum att spika/g,"datum att bestämma").replace(/ändrade underlag/g,"ändrade länkar och detaljer").replace(/sköt upp uppföljning till/g,"flyttade påminnelsen till").replace(/ändrade uppföljning till/g,"flyttade påminnelsen till").replace(/(Nästa u|U|u)ppföljning /g,"påminnelse ");
-const logS=l=>{const t=modernTxt(l.text||"").replace(/ · (.)/g,(m,c)=>". "+c.toUpperCase());return l.by==="Automatiskt"?t.replace(/^./,c=>c.toUpperCase()):(l.by||"")+" "+t};
+const logS=(l,tk)=>{const t=modernTxt(l.text||"").replace(/uppgiften (.+?)( åt \w+)?$/,(m,a,b)=>tk&&[tk.title,showTitle(tk)].some(x=>x&&textSim(x,a))?"uppgiften"+(b||""):m).replace(/ · (.)/g,(m,c)=>". "+c.toUpperCase());return l.by==="Automatiskt"?t.replace(/^./,c=>c.toUpperCase()):(l.by||"")+" "+t};
 const gen=n=>/s$/i.test(n)?n:n+"s";
 const klaraTxt=(d,n)=>d+" av "+n+(n===1?" punkt klar":" punkter klara");
 const showTitle=t=>stripDot(stripDue(showTitle0(t)))||showTitle0(t);
@@ -1045,10 +1045,10 @@ function nowCard(x){const t=x.t;markSeen(t.id);
   if(it.length&&it.every(z=>z.done)&&x.type==="orphan")m.s="";
   const askTxt=x.type==="ask"?((comments(t).find(c=>(c.mentions||[]).includes(me))||{}).text||"").replace(/@\w+\s*/g,""):"";
   const isReply=x.type==="ask"&&(t.replied||{})[me]===x.from;const ctx0=x.type==="ask"&&askTxt?`<div class="ctx">${esc(x.from)} ${isReply?"har svarat":"frågar"}:</div><div class="wq">${esc(askTxt)}</div>`:x.type!=="task"&&m.s?`<div class="ctx">${esc(m.s)}${x.type==="esc"&&t.esc.text?":":""}</div>${x.type==="esc"&&t.esc.text?`<div class="wq">${esc(t.esc.text)}</div>`:""}`:(t.esc&&t.esc.on?`<div class="ctx">${t.esc.by===me?"Väntar på beslut från Natalie":"Väntar på beslut från Natalie"}${t.esc.text?":":""}</div>${t.esc.text?`<div class="wq">${esc(t.esc.text)}</div>`:""}`:"");const ctx=ctx0?`<div class="msgb">${ctx0}</div>`:"";
-  const single=it.length===1&&stripDot(it[0].text)===stripDot(t.title);
+  const single=it.length===1&&!multiPts(t);
   return`<div class="gcard nowc" data-tid="${esc(t.id)}">${ctx}${x.type==="task"?cmeta(t):""}<div class="k"${multiPts(t)&&titleDup(t)?` data-open="${esc(t.id)}"`:""}>${esc(t.client)}</div>${multiPts(t)&&titleDup(t)?"":`<div class="v" data-open="${esc(t.id)}">${esc(showTitle(t))}</div>`}
   ${byOther(t)?`<div class="when2">Tillagd av ${esc(byOther(t))}</div>`:""}
-  ${h?`<div class="when">${esc(hpTxt(h,t))}</div>${t.dueText?`<div class="when2">Planerad ${esc(t.dueText)}</div>`:""}${sameDayWarn(t)}${t.estimate?`<div class="when2">Beräknad tid: ${esc(t.estimate)}</div>`:""}`:t.dueText?`<div class="when">${/^kl/i.test(t.dueText)?"Planerad "+esc(t.dueText):esc(t.dueText)}</div>`:""}
+  ${h?`${DLT.includes(h.type)&&h.date===t.due?"":`<div class="when">${esc(hpTxt(h,t))}</div>`}${t.dueText?`<div class="when2">Planerad ${esc(t.dueText)}</div>`:""}${sameDayWarn(t)}${t.estimate?`<div class="when2">Beräknad tid: ${esc(t.estimate)}</div>`:""}`:t.dueText?`<div class="when">${/^kl/i.test(t.dueText)?"Planerad "+esc(t.dueText):esc(t.dueText)}</div>`:""}
   ${(t.moves||0)>=2?`<div class="when">${t.firstDue?"Skulle ha gjorts "+esc(dlong(t.firstDue).toLowerCase()):"Har flyttats flera gånger"}</div>`:""}
 
   ${t.desc?`<div class="desc">${linkify(t.desc)}</div>`:""}
@@ -1383,7 +1383,7 @@ function renderThread(){
       ${h?`<div class="frow"><span>${esc(h.type)}</span><label class="datefld"><span>${esc(dlong(h.date))}</span><input type="date" id="fHD" value="${esc(h.date)}"></label></div>`:""}
     </div></details>
     ${com.length?`<div><div class="lbl">Kommentarer</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><div class="tm2">${esc(stamp(l.at).replace(/^./,c=>c.toUpperCase()))}</div><div class="tx">${fmt(modernTxt(l.text))}</div></div></div>`).join("")}</div></div>`:""}
-    ${hist.length?`<details class="more"><summary>Ändringar på uppgiften</summary>${hist.map(l=>`<div class="hist">${esc(logS(l))}<div><span>${esc(stamp(l.at).replace(/^./,c=>c.toUpperCase()))}</span></div></div>`).join("")}</details>`:""}
+    ${hist.length?`<details class="more"><summary>Ändringar på uppgiften</summary>${hist.map(l=>`<div class="hist">${esc(logS(l,t))}<div><span>${esc(stamp(l.at).replace(/^./,c=>c.toUpperCase()))}</span></div></div>`).join("")}</details>`:""}
     ${me==="Natalie"||OWN(t)===me?`<div class="delrow"><button class="danger" id="fDel">Ta bort uppgiften</button><div id="fDelQ" class="delq" hidden><b>Ta bort ”${esc(t.title||"uppgiften")}”?</b><span>Du kan ångra direkt efteråt.</span><div class="btns2"><button class="btn g" id="fDelN">Avbryt</button><button class="btn red" id="fDelY">Ta bort uppgiften</button></div></div></div>`:""}
   </div>`;
   {const fe=$("fEdit");if(fe)fe.addEventListener("toggle",()=>{editOpen=fe.open})}
@@ -1437,7 +1437,7 @@ function renderSummary(T,t){
     ${t.desc?`<div><div class="lbl">Länkar och detaljer</div><div class="tx2">${linkify(t.desc)}</div></div>`:""}
     <div><div class="lbl">Så löstes den</div><ol class="tl">${ws.map(({i,by,at})=>{const key=t.id+"|"+i.k;return`<li><div class="tlt">${esc(i.text)}</div><div class="tlm">${by?esc(by):"Okänd"}</div><div class="tlm">${at?esc(fullDate(at)):""}</div>${i.note?`<div class="tln">”${esc(i.note)}”</div>`:""}${i.followDone?`<div class="tlm">Uppföljd av ${esc(i.followBy||"")}</div>`:""}${noteFor===key?'<div class="nf"'+(itemHtml(t,i,false,false,true).split('<div class="nf"')[1]||""):`<button class="lk" data-ne="${esc(key)}" style="margin:2px 0 0">${i.note?"Ändra anteckningen":"Skriv hur det gjordes"}</button>`}</li>`}).join("")}</ol></div>
     ${com.length?`<div><div class="lbl">Kommentarer</div><div style="display:flex;flex-direction:column;gap:12px">${com.map(l=>`<div class="msg">${mg(l.by)}<div><b>${esc(l.by||"")}</b><span class="tm">${esc(stamp(l.at))}</span><div class="tx">${fmt(modernTxt(l.text))}</div></div></div>`).join("")}</div></div>`:""}
-    ${other.length?`<details class="more"><summary>Visa ${other.length} ${other.length===1?"ändring":"ändringar"} till</summary>${other.map(l=>`<div class="hist">${esc(logS(l))}<div><span>${esc(stamp(l.at).replace(/^./,c=>c.toUpperCase()))}</span></div></div>`).join("")}</details>`:""}
+    ${other.length?`<details class="more"><summary>Visa ${other.length} ${other.length===1?"ändring":"ändringar"} till</summary>${other.map(l=>`<div class="hist">${esc(logS(l,t))}<div><span>${esc(stamp(l.at).replace(/^./,c=>c.toUpperCase()))}</span></div></div>`).join("")}</details>`:""}
     <div class="foot"${noteFor.startsWith(t.id+"|")?" hidden":""}><button class="btn" id="fReopen">Öppna igen</button></div>
   </div>`;
   $("tX").onclick=closeThread;
